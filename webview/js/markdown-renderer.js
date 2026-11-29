@@ -11,6 +11,72 @@ window.MarkdownViewer = window.MarkdownViewer || {
   function normalizeIndentedMarkdown(source) {
     return normalizeNewlines(source);
   }
+  // VS Code's built-in Markdown preview accepts short table delimiter cells
+  // (for example `| -- | --- |`), while the bundled parser requires at least
+  // three hyphens in each cell. Normalize only table blocks, outside fences.
+  // Also tolerate a backslash-escaped leading pipe / line-continuation slash
+  // on table rows, as these can occur in copied Markdown snippets.
+  function normalizeShortTableSeparators(source) {
+    var lines = normalizeNewlines(source).split('\n');
+    var fence = null;
+    function normalizeTableRow(line) {
+      var value = line;
+      value = value.replace(/^(\s*)\\\|/, '$1|');
+      value = value.replace(/\|([ \t]*)\\[ \t]*$/, '|$1');
+      return value;
+    }
+    function normalizedSeparator(line) {
+      var value = normalizeTableRow(line).trim();
+      var cells = value.split('|');
+      if (cells.length && cells[0].trim() === '') cells.shift();
+      if (cells.length && cells[cells.length - 1].trim() === '') cells.pop();
+      if (cells.length < 2) return null;
+      var output = [];
+      for (var c = 0; c < cells.length; c++) {
+        var cell = cells[c];
+        var leading = (cell.match(/^\s*/) || [''])[0];
+        var trailing = (cell.match(/\s*$/) || [''])[0];
+        var core = cell.slice(leading.length, cell.length - trailing.length);
+        var match = core.match(/^(:?)(-+)(:?)$/);
+        if (!match) return null;
+        output.push(leading + match[1] + '-'.repeat(Math.max(3, match[2].length)) + match[3] + trailing);
+      }
+      var hasOuterStart = value.charAt(0) === '|';
+      var hasOuterEnd = value.charAt(value.length - 1) === '|';
+      var rebuilt = output.join('|');
+      if (hasOuterStart) rebuilt = '|' + rebuilt;
+      if (hasOuterEnd) rebuilt += '|';
+      return (line.match(/^\s*/) || [''])[0] + rebuilt;
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+      if (fence) {
+        var close = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
+        if (close && close[1].charAt(0) === fence.charAt(0) && close[1].length >= fence.length) fence = null;
+        continue;
+      }
+      if (fenceMatch) {
+        fence = fenceMatch[1];
+        continue;
+      }
+      if (i === 0 || !lines[i - 1].trim() || !line.trim()) continue;
+      var separator = normalizedSeparator(line);
+      if (!separator || lines[i - 1].indexOf('|') < 0) continue;
+      var next = i + 1;
+      if (next >= lines.length || !normalizeTableRow(lines[next]).trim() || normalizeTableRow(lines[next]).indexOf('|') < 0) continue;
+
+      // Confirm a header + delimiter + body before changing any line.
+      lines[i - 1] = normalizeTableRow(lines[i - 1]);
+      lines[i] = separator;
+      while (next < lines.length && normalizeTableRow(lines[next]).trim() && normalizeTableRow(lines[next]).indexOf('|') >= 0) {
+        lines[next] = normalizeTableRow(lines[next]);
+        next++;
+      }
+      i = next - 1;
+    }
+    return lines.join('\n');
+  }
   // Language identifiers are machine-friendly in Markdown, but the toolbar
   // should show readable, official language names instead of abbreviations.
   function languageDisplayName(language) {
@@ -794,6 +860,7 @@ function injectDetails(html, details, tokenPrefix) {
     if ( ! window.marked) throw new Error('Markdownライブラリが読み込まれていません');
     if ( ! window.DOMPurify) throw new Error('サニタイズライブラリが読み込まれていません');
     var normalizedSource = normalizeHtmlBreakTags(stripHtmlComments(normalizeIndentedMarkdown(source)));
+    normalizedSource = normalizeShortTableSeparators(normalizedSource);
     var extracted = extractMermaid(normalizedSource);
     var headingPrepared = normalizeDeepHeadings(extracted.markdown);
     var detailsPrepared = extractDetails(headingPrepared.markdown);

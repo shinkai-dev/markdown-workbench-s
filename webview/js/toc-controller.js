@@ -5,9 +5,13 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var toc = document.querySelector('.toc');
     if ( ! toc) return;
     toc.innerHTML = '';
-    var seen = {
-    };
-    root.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function(h) {
+    var seen = {};
+    var hs = Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6'));
+    hs.forEach(function(h, i) {
+      h.dataset.tocIndex = i + 1;
+      if (!h.dataset.headingLevel) h.dataset.headingLevel = h.tagName.slice(1);
+    });
+    hs.forEach(function(h) {
       var base = h.textContent.trim().toLowerCase().replace(/[^\w\u3040-\u30ff\u3400-\u9fff\s-]/g, '').replace(/\s+/g, '-') || 'heading';
       seen[base] =(seen[base] || 0) + 1;
       var id = base +(seen[base] > 1 ? '-' + seen[base]: '');
@@ -22,6 +26,11 @@ window.MarkdownViewer = window.MarkdownViewer || {
       a.onclick = function() {
         var target = document.getElementById(this.dataset.targetId);
         if (target) {
+          var parentDetails = target.closest('details');
+          while (parentDetails) {
+            parentDetails.open = true;
+            parentDetails = parentDetails.parentElement ? parentDetails.parentElement.closest('details') : null;
+          }
           var toolbar = document.querySelector('.reading-toolbar');
           var toolbarBottom = toolbar ? toolbar.getBoundingClientRect().bottom: 0;
           var gap = 12;
@@ -41,11 +50,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
       li.appendChild(a);
       toc.appendChild(li)
     });
-    var hs = Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6')), links = Array.from(toc.querySelectorAll('.toc-link'));
-    hs.forEach(function(h, i) {
-      h.dataset.tocIndex = i + 1;
-      if ( ! h.dataset.headingLevel) h.dataset.headingLevel = h.tagName.slice(1)
-    });
+    var links = Array.from(toc.querySelectorAll('.toc-link'));
     var obs = new IntersectionObserver(function(entries) {
       entries.forEach(function(e) {
         if (e.isIntersecting) {

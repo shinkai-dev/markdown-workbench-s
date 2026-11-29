@@ -12,7 +12,8 @@ window.MarkdownViewer = window.MarkdownViewer || {
     if (typing) return;
     if (e.ctrlKey && e.key.toLowerCase() === 'o') {
       e.preventDefault();
-      document.getElementById('file-input').click()
+      var fileInput = document.getElementById('file-input');
+      if (fileInput) fileInput.click()
     } else if (e.ctrlKey && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       M.openSearch()
@@ -20,13 +21,12 @@ window.MarkdownViewer = window.MarkdownViewer || {
       e.preventDefault();
       M.toggleDark()
     } else if (e.key === 'Home') {
-      document.querySelector('.main').scrollTo({
+      window.scrollTo({
         top: 0, behavior: 'smooth'
       })
     } else if (e.key === 'End') {
-      var m = document.querySelector('.main');
-      m.scrollTo({
-        top: m.scrollHeight, behavior: 'smooth'
+      window.scrollTo({
+        top: document.documentElement.scrollHeight, behavior: 'smooth'
       })
     }
   })

@@ -1438,7 +1438,6 @@ window.MarkdownViewer = window.MarkdownViewer || {
         var emptyStatus = document.getElementById('status');
         if (emptyStatus) emptyStatus.textContent = M.t('characters').replace('{n}', '0');
         renderedDocumentUri = documentUri || null;
-      if (M.vscode) M.vscode.setState({ uri: renderedDocumentUri });
         if (M.vscode) { M.vscode.setState({ uri: renderedDocumentUri }); hideLoadingOverlay(); }
         return;
       }
@@ -1517,7 +1516,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     });
     return activeRender;
   }
-  var HOST_KEYS = { theme: 'theme', fontSize: 'fontSize', lineHeight: 'lineHeight', docWidth: 'contentWidth', language: 'language' };
+  var HOST_KEYS = { theme: 'theme', fontSize: 'fontSize', lineHeight: 'lineHeight', docWidth: 'docWidth', language: 'language' };
   var lastHostSettings = {};
   var hostSettingsReady = false;
   function applyHostSettings(settings) {

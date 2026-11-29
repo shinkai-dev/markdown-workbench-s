@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.11
+
+- Fixed Markdown table rendering when separator cells contain fewer than three hyphens, matching VS Code’s built-in preview behavior.
+- Limited separator normalization to table delimiter rows outside fenced code blocks.
+- Fixed the preview content-width setting not being applied from VS Code settings.
+- Fixed Home / End navigation to scroll the document viewport rather than the non-scrollable main container.
+- Prevented Ctrl+O from throwing when the browser file input is unavailable.
+- Removed duplicate VS Code state updates when rendering an empty document.
+- Fixed numbered TOC entries being generated before their heading numbers were assigned.
+- Fixed TOC navigation to headings inside collapsed HTML details sections.
+
 ## 1.2.10
 
 - Fixed CSV export so row-ending quotes are preserved and no stray apostrophes are appended to rows.
