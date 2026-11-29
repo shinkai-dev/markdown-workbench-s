@@ -657,7 +657,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
         wrapper.setAttribute('data-code-language', lang);
         var head = document.createElement('div');
         head.className = 'code-head';
-        head.innerHTML = '<span class="code-lang"></span><span class="spacer"></span>' + '<button type="button" class="toolbar-btn code-copy">' + M.t('codeCopy') + '</button>';
+        head.innerHTML = '<span class="code-lang"></span><span class="spacer"></span>' + '<button type="button" class="toolbar-btn code-wrap-toggle" aria-pressed="false">' + M.t('codeWrap') + '</button>' + '<button type="button" class="toolbar-btn code-collapse" aria-expanded="true">' + M.t('codeCollapse') + '</button>' + '<button type="button" class="toolbar-btn code-copy">' + M.t('codeCopy') + '</button>';
         head.querySelector('.code-lang').textContent = languageDisplayName(lang);
         pre.parentNode.insertBefore(wrapper, pre);
         wrapper.appendChild(head);
@@ -673,6 +673,20 @@ window.MarkdownViewer = window.MarkdownViewer || {
         copy.title = M.t('codeCopy');
         copy.setAttribute('aria-label', M.t('codeCopy'));
       }
+      var wrapButton = wrap.querySelector('.code-wrap-toggle');
+      if (wrapButton) {
+        wrapButton.textContent = M.t('codeWrap');
+        wrapButton.title = M.t('codeWrap');
+        wrapButton.setAttribute('aria-label', M.t('codeWrap'));
+      }
+      var collapse = wrap.querySelector('.code-collapse');
+      if (collapse) {
+        var isCollapsed = wrap.classList.contains('is-collapsed');
+        collapse.textContent = isCollapsed ? M.t('codeExpand') : M.t('codeCollapse');
+        collapse.title = collapse.textContent;
+        collapse.setAttribute('aria-label', collapse.textContent);
+        collapse.setAttribute('aria-expanded', String(!isCollapsed));
+      }
     });
   };
   function wrapCodeBlocks(html) {
@@ -684,7 +698,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
       var preLang = String(preAttrs || '').match(/data-code-lang=["']([^"']*)["']/i);
       var safeLang = codeLang ? codeLang[1] : (preLang && preLang[1] ? preLang[1] : 'text');
       var highlighted = highlightCode(code, safeLang);
-      return '<div class="code-wrap" data-code-language="' + escapeHtml(safeLang) + '"><div class="code-head"><span class="code-lang">' + escapeHtml(languageDisplayName(safeLang)) + '</span><span class="spacer"></span>' + '<button type="button" class="toolbar-btn code-copy">' + M.t('codeCopy') + '</button></div><pre><code class="language-' + escapeHtml(safeLang) + '">' + highlighted + '</code></pre></div>';
+      return '<div class="code-wrap" data-code-language="' + escapeHtml(safeLang) + '"><div class="code-head"><span class="code-lang">' + escapeHtml(languageDisplayName(safeLang)) + '</span><span class="spacer"></span>' + '<button type="button" class="toolbar-btn code-wrap-toggle" aria-pressed="false">' + M.t('codeWrap') + '</button>' + '<button type="button" class="toolbar-btn code-collapse" aria-expanded="true">' + M.t('codeCollapse') + '</button>' + '<button type="button" class="toolbar-btn code-copy">' + M.t('codeCopy') + '</button></div><pre><code class="language-' + escapeHtml(safeLang) + '">' + highlighted + '</code></pre></div>';
     });
   }
   function injectMermaidPlaceholders(html, sources, tokenPrefix) {

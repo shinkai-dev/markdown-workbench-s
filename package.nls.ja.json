@@ -1,0 +1,9 @@
+{
+  "config.theme": "プレビューのテーマ。",
+  "config.fontSize": "プレビューの文字サイズ（ピクセル）。",
+  "config.lineHeight": "プレビューの行間。",
+  "config.contentWidth": "本文の最大幅（ピクセル）。",
+  "config.language": "プレビューの表示言語。",
+  "config.followSourceGroup": "プレビューとソースエディターを同じエディターグループに表示します。",
+  "config.guardCsvFormulas": "CSV出力時に表計算ソフトの数式実行を防ぎます。"
+}

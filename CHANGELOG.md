@@ -1,7 +1,13 @@
 # Changelog
 
+
 ## 1.2.11
 
+- Fixed source navigation for short Markdown table delimiter cells.
+- Fixed preview activation in narrow VS Code editor groups.
+- Added working local relative-link navigation in the Webview.
+- Restored code wrap/collapse controls and collapse styling.
+- Added missing package configuration localization files.
 - Fixed Markdown table rendering when separator cells contain fewer than three hyphens, matching VS Code’s built-in preview behavior.
 - Limited separator normalization to table delimiter rows outside fenced code blocks.
 - Fixed the preview content-width setting not being applied from VS Code settings.

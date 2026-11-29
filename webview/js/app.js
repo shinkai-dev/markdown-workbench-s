@@ -676,7 +676,9 @@ window.MarkdownViewer = window.MarkdownViewer || {
   function isMarkdownTableSeparator(line) {
     var cells = splitMarkdownTableCells(line);
     return cells.length >= 2 && cells.every(function(c) {
-      return /^:?-{3,}:?$/.test(c.replace(/\s/g, ''))
+      // The renderer expands valid short delimiter cells to three hyphens.
+      // Accept the original one/two-hyphen source form for source navigation.
+      return /^:?-+:?$/.test(c.replace(/\s/g, ''))
     });
   }
   function markdownTableHeaderCells(table) {
@@ -1147,7 +1149,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
   var previewRenderComplete = false;
   var previewReadyTimer = 0;
   var previewResizeObserver = null;
-  var PREVIEW_MIN_WIDTH = 520;
+  var PREVIEW_MIN_WIDTH = 1; // Narrow editor groups must still reveal the preview.
   function showLoadingOverlay() {
     var loading = document.querySelector('.loading');
     if ( ! loading) {
@@ -1418,6 +1420,14 @@ window.MarkdownViewer = window.MarkdownViewer || {
         event.preventDefault();
         if (M.vscode) M.vscode.postMessage({ type: 'openExternal', url: href });
         else window.open(href, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      // Resolve local Markdown / file links through the extension host so they
+      // open relative to the current document instead of doing nothing in the
+      // Webview. Keep in-page fragments handled above.
+      if (M.vscode && href && !/^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) {
+        event.preventDefault();
+        M.vscode.postMessage({ type: 'openRelativeLink', href: href });
       }
     });
   }
@@ -1487,7 +1497,8 @@ window.MarkdownViewer = window.MarkdownViewer || {
           b.onclick = function() {
             var w = this.closest('.code-wrap');
             w.classList.toggle('is-collapsed');
-            this.setAttribute('aria-expanded', String( ! w.classList.contains('is-collapsed')))
+            this.setAttribute('aria-expanded', String( ! w.classList.contains('is-collapsed')));
+            this.textContent = w.classList.contains('is-collapsed') ? M.t('codeExpand') : M.t('codeCollapse');
           }
         });
         if ( ! previewState) window.scrollTo(0, 0);

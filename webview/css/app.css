@@ -381,6 +381,11 @@ a:focus-visible {
   max-height: 65vh
 }
 
+/* Keep the code toolbar visible while collapsing the code body. */
+.code-wrap.is-collapsed pre {
+  display: none;
+}
+
 .code-wrap code {
   display: block;
   padding: 12px 16px;

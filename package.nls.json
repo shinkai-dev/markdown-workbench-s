@@ -1,0 +1,9 @@
+{
+  "config.theme": "Preview theme.",
+  "config.fontSize": "Preview font size in pixels.",
+  "config.lineHeight": "Preview line height.",
+  "config.contentWidth": "Maximum document content width in pixels.",
+  "config.language": "Preview interface language.",
+  "config.followSourceGroup": "Keep the preview and source editor in the same editor group.",
+  "config.guardCsvFormulas": "Protect CSV exports from spreadsheet formula injection."
+}
