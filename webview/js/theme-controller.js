@@ -13,6 +13,19 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var t = document.querySelector('.theme-select');
     if (t) t.value = s.theme
   };
+
+  // System theme is a live setting: follow OS color-scheme changes while the
+  // preview remains open, and redraw Mermaid so its generated colors match.
+  var systemColorScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function onSystemColorSchemeChange() {
+    if (!M.settings || M.settings.theme !== 'system') return;
+    M.applySettings();
+    if (M.redrawMermaid) M.redrawMermaid();
+  }
+  if (systemColorScheme) {
+    if (typeof systemColorScheme.addEventListener === 'function') systemColorScheme.addEventListener('change', onSystemColorSchemeChange);
+    else if (typeof systemColorScheme.addListener === 'function') systemColorScheme.addListener(onSystemColorSchemeChange);
+  }
   M.toggleDark = function() {
     M.settings.theme =(M.settings.theme === 'dark' ? 'light': 'dark');
     M.saveSettings();

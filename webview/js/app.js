@@ -50,6 +50,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var fn = document.querySelector('.filename');
     if (status && fn &&(fn.textContent === I18N.ja.notLoaded || fn.textContent === I18N.en.notLoaded)) status.textContent = M.t('loading');
     if (M.refreshTableText) M.refreshTableText();
+    if (M.refreshSearchText) M.refreshSearchText();
     if (M.refreshMermaidText) M.refreshMermaidText();
     if (M.refreshCodeText) M.refreshCodeText();
   };
@@ -72,13 +73,17 @@ window.MarkdownViewer = window.MarkdownViewer || {
     function fallback(x, m) {
       try {
         var a = document.createElement('textarea');
+        a.setAttribute('data-mv-copy-fallback', 'true');
         a.value = x;
         document.body.appendChild(a);
         a.select();
-        document.execCommand('copy');
+        var copied = document.execCommand('copy');
         a.remove();
-        M.notify(m || M.t('copied'))
+        if (copied) M.notify(m || M.t('copied'));
+        else M.notify(M.t('clipboardUnavailable'));
       } catch (e) {
+        var temporary = document.querySelector('textarea[data-mv-copy-fallback]');
+        if (temporary) temporary.remove();
         M.notify(M.t('clipboardUnavailable'))
       }
     }
@@ -1431,6 +1436,11 @@ window.MarkdownViewer = window.MarkdownViewer || {
       }
     });
   }
+  function disposeRenderedObservers(doc) {
+    if (M.disposeTableObservers) M.disposeTableObservers(doc);
+    if (M.disposeMermaidObservers) M.disposeMermaidObservers(doc);
+    if (M.disposeTocObserver) M.disposeTocObserver();
+  }
   var renderSequence = 0;
   var activeRender = Promise.resolve();
   var renderedDocumentUri = null;
@@ -1442,7 +1452,10 @@ window.MarkdownViewer = window.MarkdownViewer || {
       if (request !== renderSequence) return;
       if ( ! String(text || '').trim()) {
         var emptyDoc = document.querySelector('.doc');
-        if (emptyDoc) emptyDoc.innerHTML = '<div class="empty"><div class="empty-card"><p>' + M.t('empty') + '</p></div></div>';
+        if (emptyDoc) {
+          disposeRenderedObservers(emptyDoc);
+          emptyDoc.innerHTML = '<div class="empty"><div class="empty-card"><p>' + M.t('empty') + '</p></div></div>';
+        }
         var emptyFn = document.querySelector('.filename');
         if (emptyFn) emptyFn.textContent = name;
         var emptyStatus = document.getElementById('status');
@@ -1468,6 +1481,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
           } else setTimeout(resolve, 32);
         });
         if (request !== renderSequence) return;
+        disposeRenderedObservers(doc);
         doc.innerHTML = M.renderMarkdown(text);
         installDocumentLinkNavigation(doc);
         if (M.enhanceCodeBlocks) M.enhanceCodeBlocks(doc);
@@ -1483,7 +1497,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
         M.refreshText();
         document.querySelectorAll('.code-copy').forEach(function(b) {
           b.onclick = function() {
-            M.copy(this.closest('.code-wrap').querySelector('code').innerText, M.t('codeCopied'))
+            M.copy(this.closest('.code-wrap').querySelector('code').textContent, M.t('codeCopied'))
           }
         });
         document.querySelectorAll('.code-wrap-toggle').forEach(function(b) {

@@ -6,7 +6,20 @@ window.MarkdownViewer = window.MarkdownViewer || {
     clone.querySelectorAll('.column-actions,.column-sort,.column-filter,.column-copy,.column-resizer').forEach(function(el) {
       el.remove()
     });
-    return clone.innerText.replace(/\u00a0/g, ' ').trim();
+    // innerText is unreliable on detached clones (it may collapse or omit
+    // line breaks). Walk the clone explicitly so <br> and block cells export
+    // with deterministic newlines in both copy and CSV.
+    function collect(node) {
+      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || '';
+      if (node.nodeType !== Node.ELEMENT_NODE) return '';
+      var tag = node.tagName.toLowerCase();
+      if (tag === 'br') return '\n';
+      var block = /^(address|article|blockquote|div|dl|dt|dd|fieldset|figcaption|figure|footer|form|h[1-6]|header|li|main|ol|p|pre|section|table|tr|ul)$/.test(tag);
+      var value = Array.from(node.childNodes).map(collect).join('');
+      if (block && value && !/\n$/.test(value)) value += '\n';
+      return value;
+    }
+    return collect(clone).replace(/\u00a0/g, ' ').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   function rowsForExport(tbody) {
     return Array.from(tbody.rows).filter(function(r) {
@@ -537,10 +550,14 @@ window.MarkdownViewer = window.MarkdownViewer || {
         }
         function up() {
           r.removeEventListener('pointermove', move);
-          r.removeEventListener('pointerup', up)
+          r.removeEventListener('pointerup', up);
+          r.removeEventListener('pointercancel', up);
+          r.removeEventListener('lostpointercapture', up);
         }
         r.addEventListener('pointermove', move);
         r.addEventListener('pointerup', up);
+        r.addEventListener('pointercancel', up);
+        r.addEventListener('lostpointercapture', up);
       });
       r.addEventListener('keydown', function(e) {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -644,11 +661,15 @@ window.MarkdownViewer = window.MarkdownViewer || {
       function up() {
         rightHandle.removeEventListener('pointermove', mv);
         rightHandle.removeEventListener('pointerup', up);
+        rightHandle.removeEventListener('pointercancel', up);
+        rightHandle.removeEventListener('lostpointercapture', up);
         if (block._mvPersistState) block._mvPersistState();
         M.notify(M.t('tableWidthChanged'))
       }
       rightHandle.addEventListener('pointermove', mv);
-      rightHandle.addEventListener('pointerup', up)
+      rightHandle.addEventListener('pointerup', up);
+      rightHandle.addEventListener('pointercancel', up);
+      rightHandle.addEventListener('lostpointercapture', up);
     });
     handle.addEventListener('pointerdown', function(ev) {
       ev.preventDefault();
@@ -667,11 +688,15 @@ window.MarkdownViewer = window.MarkdownViewer || {
       function up() {
         handle.removeEventListener('pointermove', mv);
         handle.removeEventListener('pointerup', up);
+        handle.removeEventListener('pointercancel', up);
+        handle.removeEventListener('lostpointercapture', up);
         if (block._mvPersistState) block._mvPersistState();
         M.notify(M.t('tableSizeChanged'))
       }
       handle.addEventListener('pointermove', mv);
-      handle.addEventListener('pointerup', up)
+      handle.addEventListener('pointerup', up);
+      handle.addEventListener('pointercancel', up);
+      handle.addEventListener('lostpointercapture', up)
     });
     if (typeof ResizeObserver === 'function') {
       var tableWidthObserver = new ResizeObserver(function() {
@@ -682,6 +707,15 @@ window.MarkdownViewer = window.MarkdownViewer || {
       block._mvTableWidthObserver = tableWidthObserver;
     }
   }
+  M.disposeTableObservers = function(root) {
+    if (!root) return;
+    root.querySelectorAll('.md-table-block').forEach(function(block) {
+      if (block._mvTableWidthObserver) {
+        block._mvTableWidthObserver.disconnect();
+        block._mvTableWidthObserver = null;
+      }
+    });
+  };
   M.captureTableStates = function(root) {
     var out =[];
     if ( ! root) return out;

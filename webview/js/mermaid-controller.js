@@ -488,6 +488,15 @@ window.MarkdownViewer = window.MarkdownViewer || {
       if (canvas) canvas.setAttribute('aria-label', M.t('mermaidDiagram'));
     });
   };
+  M.disposeMermaidObservers = function(root) {
+    if (!root) return;
+    root.querySelectorAll('.mermaid-block').forEach(function(block) {
+      if (block._mermaidFrameObserver) {
+        block._mermaidFrameObserver.disconnect();
+        block._mermaidFrameObserver = null;
+      }
+    });
+  };
   M.renderMermaid = function(root) {
     if ( ! root) return Promise.resolve();
     mountPlaceholders(root);

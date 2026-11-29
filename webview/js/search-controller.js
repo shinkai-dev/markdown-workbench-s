@@ -118,7 +118,7 @@ window.MarkdownViewer = window.MarkdownViewer || {};
       acceptNode: function (node) {
         if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         var parent = node.parentElement;
-        if (!parent || parent.closest('button, input, textarea, select, option, script, style, [hidden], details:not([open]), .search-hit, .table-toolbar, .table-actions, .column-actions, .mermaid-controls, .mermaid-source:not(.show-source)')) {
+        if (!parent || parent.closest('svg, math, button, input, textarea, select, option, script, style, [hidden], details:not([open]), .search-hit, .table-toolbar, .table-actions, .column-actions, .mermaid-controls, .mermaid-source:not(.show-source)')) {
           return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;

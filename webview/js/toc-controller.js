@@ -1,8 +1,13 @@
 window.MarkdownViewer = window.MarkdownViewer || {
 };
 (function(M) {
+  var tocObserver = null;
+  M.disposeTocObserver = function() {
+    if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
+  };
   M.buildToc = function(root) {
     var toc = document.querySelector('.toc');
+    M.disposeTocObserver();
     if ( ! toc) return;
     toc.innerHTML = '';
     var seen = {};
@@ -13,6 +18,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     });
     hs.forEach(function(h) {
       var base = h.textContent.trim().toLowerCase().replace(/[^\w\u3040-\u30ff\u3400-\u9fff\s-]/g, '').replace(/\s+/g, '-') || 'heading';
+      if (/^(?:constructor|prototype|toString|valueOf|hasOwnProperty|document|window|location|name|length|forms|images|links|scripts|all|body|head|cookie|referrer|domain|write|open|close)$/i.test(base)) base = 'heading-' + base;
       seen[base] =(seen[base] || 0) + 1;
       var id = base +(seen[base] > 1 ? '-' + seen[base]: '');
       h.id = id;
@@ -51,20 +57,20 @@ window.MarkdownViewer = window.MarkdownViewer || {
       toc.appendChild(li)
     });
     var links = Array.from(toc.querySelectorAll('.toc-link'));
-    var obs = new IntersectionObserver(function(entries) {
-      entries.forEach(function(e) {
-        if (e.isIntersecting) {
-          links.forEach(function(a) {
-            a.classList.toggle('is-current', a.dataset.targetId === e.target.id)
-          })
-        }
-      })
-    }, {
-      root: null, rootMargin: '-15% 0px -70% 0px', threshold: 0
-    });
-    hs.forEach(function(h) {
-      obs.observe(h)
-    });
+    if (typeof IntersectionObserver === 'function') {
+      tocObserver = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) {
+          if (e.isIntersecting) {
+            links.forEach(function(a) {
+              a.classList.toggle('is-current', a.dataset.targetId === e.target.id)
+            })
+          }
+        })
+      }, {
+        root: null, rootMargin: '-15% 0px -70% 0px', threshold: 0
+      });
+      hs.forEach(function(h) { tocObserver.observe(h); });
+    }
     document.querySelector('.toc-search').oninput = function() {
       var q = this.value.toLowerCase();
       links.forEach(function(a) {

@@ -9,12 +9,27 @@ window.MarkdownViewer = window.MarkdownViewer || {
   M.loadSettings = function() {
     try {
       var x = JSON.parse(localStorage.getItem(key) || '{}');
-      M.settings = Object.assign({
-      }, defaults, x)
+      if (!x || typeof x !== 'object' || Array.isArray(x)) x = {};
+      var loaded = Object.assign({}, defaults, x);
+      function boundedNumber(value, fallback, min, max, integer) {
+        var number = Number(value);
+        if (!Number.isFinite(number)) number = fallback;
+        number = Math.max(min, Math.min(max, number));
+        return integer ? Math.round(number) : number;
+      }
+      M.settings = {
+        theme: ['system', 'light', 'dark', 'high-contrast'].indexOf(loaded.theme) >= 0 ? loaded.theme : defaults.theme,
+        fontSize: boundedNumber(loaded.fontSize, defaults.fontSize, 12, 24, true),
+        lineHeight: boundedNumber(loaded.lineHeight, defaults.lineHeight, 1.2, 2.5, false),
+        docWidth: boundedNumber(loaded.docWidth, defaults.docWidth, 520, 1400, true),
+        tocOpen: loaded.tocOpen === true,
+        numbered: loaded.numbered === true,
+        codeWrap: loaded.codeWrap === true,
+        language: loaded.language === 'en' || loaded.language === 'ja' ? loaded.language : defaults.language
+      };
     } catch (e) {
-      M.settings = Object.assign({
-      }, defaults);
-      if (M.notify) M.notify('Settings could not be saved; using temporary settings')
+      M.settings = Object.assign({}, defaults);
+      if (M.notify) M.notify('Settings could not be loaded; using defaults');
     }
   };
   M.saveSettings = function() {

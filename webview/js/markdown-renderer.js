@@ -157,8 +157,8 @@ window.MarkdownViewer = window.MarkdownViewer || {
       var token = block.token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       // If the parser wrapped the placeholder in a paragraph, replace the
       // whole paragraph rather than inserting a <pre> inside <p>.
-      html = html.replace(new RegExp('<p>\\s*(?:<br>\\s*)?' + token + '\\s*</p>', 'g'), replacement);
-      html = html.replace(new RegExp('(?:<br>\\s*)?' + token, 'g'), replacement);
+      html = html.replace(new RegExp('<p>\\s*(?:<br>\\s*)?' + token + '\\s*</p>', 'g'), function() { return replacement; });
+      html = html.replace(new RegExp('(?:<br>\\s*)?' + token, 'g'), function() { return replacement; });
     });
     return html;
   }
@@ -281,8 +281,38 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var id = idMatch && (idMatch[1] || idMatch[2] || idMatch[3]);
     var title = titleMatch && (titleMatch[1] || titleMatch[2] || titleMatch[3]);
     if (href) attrs += ' href="' + escapeHtml(href) + '"';
-    if (id && /^[A-Za-z][A-Za-z0-9_.:-]*$/.test(id)) attrs += ' id="' + escapeHtml(id) + '"';
+    var unsafeIdNames = /^(?:constructor|prototype|toString|valueOf|hasOwnProperty|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|document|window|location|name|length|forms|images|links|scripts|all|body|head|cookie|referrer|domain|write|open|close)$/i;
+    if (id && /^[A-Za-z][A-Za-z0-9_.:-]*$/.test(id) && !unsafeIdNames.test(id)) attrs += ' id="' + escapeHtml(id) + '"';
     if (title) attrs += ' title="' + escapeHtml(title) + '"';
+    return attrs;
+  }
+  function safeHtmlImageSrc(value) {
+    var src = String(value || '').trim();
+    if (!src || /[\u0000-\u001f\u007f]/.test(src)) return '';
+    var compact = src.replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
+    if (/^(?:javascript|vbscript|file|filesystem):/.test(compact)) return '';
+    if (/^data:/.test(compact)) return /^data:image\/(?:png|gif|jpe?g|webp|avif|svg\+xml)(?:;base64|;utf8)?,/i.test(compact) ? src : '';
+    if (/^[a-z][a-z0-9+.-]*:/.test(compact)) return /^(?:https?:|vscode-webview-resource:)/.test(compact) ? src : '';
+    if (/^\/\//.test(src) || /^\\/.test(src)) return '';
+    return src;
+  }
+  function normalizeImageAttributes(raw) {
+    var attrs = '';
+    var srcMatch = raw.match(/(?:^|\s)src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    var altMatch = raw.match(/(?:^|\s)alt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    var titleMatch = raw.match(/(?:^|\s)title\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    var widthMatch = raw.match(/(?:^|\s)width\s*=\s*(?:"(\d{1,5})"|'(\d{1,5})'|(\d{1,5}))/i);
+    var heightMatch = raw.match(/(?:^|\s)height\s*=\s*(?:"(\d{1,5})"|'(\d{1,5})'|(\d{1,5}))/i);
+    var src = srcMatch && safeHtmlImageSrc(srcMatch[1] || srcMatch[2] || srcMatch[3]);
+    var alt = altMatch && (altMatch[1] || altMatch[2] || altMatch[3] || '');
+    var title = titleMatch && (titleMatch[1] || titleMatch[2] || titleMatch[3] || '');
+    var width = widthMatch && (widthMatch[1] || widthMatch[2] || widthMatch[3]);
+    var height = heightMatch && (heightMatch[1] || heightMatch[2] || heightMatch[3]);
+    if (src) attrs += ' src="' + escapeHtml(src) + '"';
+    if (alt != null) attrs += ' alt="' + escapeHtml(alt) + '"';
+    if (title) attrs += ' title="' + escapeHtml(title) + '"';
+    if (width) attrs += ' width="' + width + '"';
+    if (height) attrs += ' height="' + height + '"';
     return attrs;
   }
   // Protect the small set of raw HTML tags supported by this extension from
@@ -318,17 +348,18 @@ window.MarkdownViewer = window.MarkdownViewer || {
           result += line.slice(pos, tickEnd); pos = tickEnd; continue;
         }
         if (!inlineTicks && line.charAt(pos) === '<') {
-          var match = line.slice(pos).match(/^<(\/?)(div|p|ul|li|br|a|strong)\b([^>]*)>/i);
+          var match = line.slice(pos).match(/^<(\/?)(div|p|ul|li|br|a|strong|img)\b([^>]*)>/i);
           if (match) {
             var name = match[2].toLowerCase();
             var normalizedTag;
             if (name === 'br') normalizedTag = '<br>';
             else if (match[1]) normalizedTag = '</' + name + '>';
             else if (name === 'a') normalizedTag = '<a' + normalizeAnchorAttributes(match[3]) + '>';
+            else if (name === 'img' && !match[1]) normalizedTag = '<img' + normalizeImageAttributes(match[3]) + '>';
             else normalizedTag = '<' + name + '>';
             // Closing BR tags are not meaningful; preserve them as text rather than
             // treating them as a supported structural tag.
-            if (!(name === 'br' && match[1])) {
+            if (!(name === 'br' && match[1]) && !(name === 'img' && match[1])) {
               tags.push(normalizedTag);
               result += prefix + (tags.length - 1) + '_TOKEN';
               pos += match[0].length;
@@ -708,9 +739,9 @@ window.MarkdownViewer = window.MarkdownViewer || {
       var p = new RegExp('<p>\\s*' + token + '\\s*<\\/p>', 'g');
       var raw = new RegExp(token, 'g');
       if (p.test(html)) {
-        html = html.replace(p, placeholder);
+        html = html.replace(p, function() { return placeholder; });
       } else {
-        html = html.replace(raw, placeholder);
+        html = html.replace(raw, function() { return placeholder; });
       }
     }
     return html;
@@ -850,12 +881,12 @@ function injectDetails(html, details, tokenPrefix) {
         var protectedSummary = protectSupportedHtml(item.summary);
         var parsedSummary = marked.parse(protectedSummary.source, { gfm: true, breaks: true, mangle: false });
         var summaryHtml = parsedSummary.replace(/^\s*<p>/i, '').replace(/<\/p>\s*$/i, '');
-        summaryHtml = DOMPurify.sanitize(summaryHtml, { USE_PROFILES: { html: true } });
+        summaryHtml = M.sanitizeHtml(summaryHtml);
         summaryHtml = restoreSupportedHtml(summaryHtml, protectedSummary);
         var listFencePrepared = protectIndentedListFences(item.body);
         var protectedBody = protectSupportedHtml(listFencePrepared.source);
         var bodyHtml = marked.parse(protectedBody.source, { gfm: true, breaks: true, mangle: false });
-        bodyHtml = DOMPurify.sanitize(bodyHtml, { USE_PROFILES: { html: true } });
+        bodyHtml = M.sanitizeHtml(bodyHtml);
         bodyHtml = cleanSupportedHtmlLayout(restoreSupportedHtml(bodyHtml, protectedBody));
         bodyHtml = restoreIndentedListFences(bodyHtml, listFencePrepared);
         if (item.children && item.children.length) {
@@ -866,13 +897,13 @@ function injectDetails(html, details, tokenPrefix) {
         var block = '<details class="md-details"' + open + '><summary>' + summaryHtml + '</summary><div class="md-details-content">' + bodyHtml + '</div></details>';
         var token = tokenPrefix + i + '_TOKEN';
         var tokenRe = new RegExp('<p>\\s*' + token + '\\s*<\\/p>', 'g');
-        html = html.replace(tokenRe, block).replace(new RegExp(token, 'g'), block);
+        html = html.replace(tokenRe, function() { return block; }).replace(new RegExp(token, 'g'), function() { return block; });
     }
     return html;
 }
   M.renderMarkdown = function(source) {
     if ( ! window.marked) throw new Error('Markdownライブラリが読み込まれていません');
-    if ( ! window.DOMPurify) throw new Error('サニタイズライブラリが読み込まれていません');
+    if (typeof M.sanitizeHtml !== 'function') throw new Error('HTMLサニタイザーが読み込まれていません');
     var normalizedSource = normalizeHtmlBreakTags(stripHtmlComments(normalizeIndentedMarkdown(source)));
     normalizedSource = normalizeShortTableSeparators(normalizedSource);
     var extracted = extractMermaid(normalizedSource);
@@ -884,11 +915,7 @@ function injectDetails(html, details, tokenPrefix) {
       gfm: true, breaks: true, headerIds: true, mangle: false
     });
     // Sanitize ordinary Markdown first. Mermaid has not entered the DOM yet.
-    html = DOMPurify.sanitize(html, {
-      USE_PROFILES: {
-        html: true
-      }
-    });
+    html = M.sanitizeHtml(html);
     html = cleanSupportedHtmlLayout(restoreSupportedHtml(html, protectedMarkdownHtml));
     html = restoreIndentedListFences(html, listFencePrepared);
     html = injectDetails(html, detailsPrepared.details, detailsPrepared.tokenPrefix);

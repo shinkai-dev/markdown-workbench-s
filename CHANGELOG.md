@@ -16,6 +16,17 @@
 - Removed duplicate VS Code state updates when rendering an empty document.
 - Fixed numbered TOC entries being generated before their heading numbers were assigned.
 - Fixed TOC navigation to headings inside collapsed HTML details sections.
+- Added host-side relative-link validation, workspace-boundary checks, and symlink-safe resolution.
+- Enforced remote-image privacy with a trust-aware CSP; refresh the Webview policy when the setting or workspace trust changes.
+- Replaced the incomplete sanitizer stub with a strict local HTML allow-list sanitizer; raw HTML images now retain only validated attributes.
+- Fixed collapsed-code copy, multiline table text export, CSV formula guarding, and numeric negative-value preservation.
+- Fixed `$&`-style replacement corruption in code, Mermaid, and details placeholders.
+- Fixed nested-list/raw-HTML image path rewriting and multiline inline-code image rewriting.
+- Fixed reference definitions inside fenced code and valid Setext heading underlines.
+- Prevented search from modifying Mermaid SVG text; refreshed search labels on language changes.
+- Added system-theme change handling, observer disposal, pointer-cancel cleanup, and Escape modal cleanup.
+- Normalized persisted settings and made startup error rendering safe from HTML injection.
+- Added Node/static and browser DOM regression checks.
 
 ## 1.2.10
 

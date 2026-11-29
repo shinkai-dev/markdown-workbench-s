@@ -6,7 +6,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     if (e.key === 'Escape') {
       M.closeSearch && M.closeSearch();
       document.querySelectorAll('.modal.open').forEach(function(x) {
-        x.classList.remove('open')
+        x.remove()
       })
     }
     if (typing) return;
