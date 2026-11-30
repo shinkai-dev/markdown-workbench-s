@@ -65,6 +65,12 @@ Resize, pan freely, or open Mermaid diagrams in a new tab for a detailed view.
 - Code wrapping settings
 - Sidebar display settings
 
+### Remote Images
+
+- Remote (http/https) images are **blocked by default** and shown as placeholders
+- Click a blocked placeholder to load **just that image** on demand (fetched by the extension host with private/loopback addresses rejected)
+- To load all remote images automatically, enable `markdownWorkbenchS.security.allowRemoteImages` — from VS Code settings or the preview's settings modal. It only takes effect in **trusted workspaces**
+
 ### Preview Experience
 
 - Live Markdown preview

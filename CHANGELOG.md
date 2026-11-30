@@ -1,8 +1,47 @@
 # Changelog
 
-
 ## 1.2.11
 
+- Emptying a document now clears the table of contents and closes search instead of leaving stale entries. Duplicate-heading ids now follow GitHub numbering (the second occurrence gets `-1`), so in-document links written for GitHub resolve in the preview.
+- Code-block and table view state is restored by content signature instead of position, so inserting or removing a block no longer shifts collapse/sort state onto a different block. Search highlights stay aligned on text whose lowercased form changes length (e.g. `İ`). Panel event subscriptions no longer accumulate in the extension context, and record cleanup can no longer remove a replacement panel's registration.
+- Fixed table state signatures including the sort button's state-dependent glyph, which made sorted tables lose their sort/filter state on re-render.
+- Fixed click-to-load failing with ERR_INVALID_IP_ADDRESS on current VS Code (Node) versions: the pinned DNS lookup callback now answers in the array form that Happy Eyeballs (autoSelectFamily) requires.
+- Fixed the table of contents never opening in narrow (≤900px) preview windows: the stylesheet only showed the sidebar with a class the toggle never sets, so it now follows the same collapsed state as wide windows (as an overlay).
+- Large documents stay responsive while loading: table initialization now runs in time-boxed slices after the document renders (a 20,000-line document with 1,250 tables is readable in ~2 seconds instead of ~23), and double-click source navigation is installed before table initialization so it works during load.
+- Made click-to-load image fetching work in proxy and dual-stack environments: it now honors the VS Code `http.proxy` setting and the standard proxy environment variables (CONNECT tunneling for HTTPS; skipped when Node's built-in env-proxy is active), tries every resolved public address instead of only the first, and no longer fails a host outright when one DNS record is private (blocked only when no public address remains). Load failures now show a short reason in the notification so problems can be diagnosed.
+- Hardened settings handling: workspace-provided preview settings are type/range validated on the host and re-normalized in the Webview before the settings modal uses them, and Webview-requested setting writes are validated per key (with save failures surfaced instead of silent).
+- Fixed the host image rewriting pass becoming quadratic on very long lines (base64-embedded or minified content), which could stall preview updates.
+- Closed a NAT64 gap in the click-to-load address guard (`64:ff9b::/96` and `64:ff9b:1::/48` embedding private IPv4 addresses are now rejected), added response error handling and a DNS deadline to image fetches, and excluded `tests/` from the packaged VSIX.
+- Localized the `security.allowRemoteImages` setting description (English/Japanese) and documented remote images in the README; the render-error heading now follows the UI language.
+- Added click-to-load for individual blocked remote images: clicking a blocked image placeholder asks the host to fetch just that image (http/https only, private/loopback/link-local addresses rejected, redirects re-validated, 10 MB / 15 s total caps) and swaps it in as a data URI, leaving the global remote-image policy and CSP unchanged.
+- Fixed click-to-load fetches failing for redirected image URLs, IPv6-literal URLs bypassing the private-address guard (including hex IPv4-mapped forms), malformed redirect targets escaping as uncaught exceptions, and unbounded concurrent fetches (now capped at 3 with in-flight sharing per URL).
+- Fixed previews closing when an external tool saves by delete-then-recreate: deletion now starts a 750 ms grace period that recreation cancels, with a final existence check.
+- Fixed valid `id` attributes on supported raw HTML being stripped before the sanitizer's (previously unreachable) id validation; unsafe id values are still dropped.
+- Fixed click-to-load results landing on detached DOM after a re-render (results retarget the same URL in the current document) and blocked images wrapped in links also navigating the preview (clicks no longer propagate).
+- Added a "Load remote images" toggle to the preview settings modal, wired to `markdownWorkbenchS.security.allowRemoteImages` (still effective only in trusted workspaces).
+- Added host-side relative-link validation, workspace-boundary checks, and symlink-safe resolution.
+- Enforced remote-image privacy with a trust-aware CSP; refresh the Webview policy when the setting or workspace trust changes.
+- Replaced the incomplete sanitizer stub with a strict local HTML allow-list sanitizer; raw HTML images now retain only validated attributes.
+- Fixed collapsed-code copy, multiline table text export, CSV formula guarding, and numeric negative-value preservation.
+- Fixed `$&`-style replacement corruption in code, Mermaid, and details placeholders.
+- Fixed nested-list/raw-HTML image path rewriting and multiline inline-code image rewriting.
+- Fixed reference definitions inside fenced code and valid Setext heading underlines.
+- Prevented search from modifying Mermaid SVG text; refreshed search labels on language changes.
+- Added system-theme change handling, observer disposal, pointer-cancel cleanup, and Escape modal cleanup.
+- Normalized persisted settings and made startup error rendering safe from HTML injection.
+- Added Node/static and browser DOM regression checks.
+- Fixed sort-restore toast spam: restoring a saved sort no longer notifies on every re-render.
+- Fixed unclosed-backtick handling so HTML protection, comment stripping, and <br> normalization resume after a blank line. The same blank-line reset now applies to host-side image rewriting.
+- Fixed TOC slugs to keep non-ASCII letters and numbers (Unicode letter/number/mark classes, preserving underscores as before), so headings such as Café generate working anchors.
+- Added a Webview panel serializer for Mermaid diagram tabs that disposes them on reload instead of restoring a blank tab.
+- Fixed previews not closing when the file is deleted outside VS Code (file-watcher delete event).
+- Fixed heading source indexing so a trailing '#' that is part of the title (e.g. '# C#') is no longer stripped.
+- Fixed trailing-pipe detection in table source mapping when the pipe is preceded by an even number of backslashes.
+- Fixed paragraph source ranges so they stop at a following blockquote line.
+- Fixed the settings modal document-width maximum to 1400 (matching settings/toolbar) and clamped line-height (1.2-2.5) and document-width (520-1400) inputs.
+- Localized the TOC 'go to' aria-label and the Mermaid loading/error messages.
+- Made CSV export use asynchronous file writing.
+- Fixed the preview keybinding to also apply to .txt files and removed the webview/context menu entry that could open a different file.
 - Fixed source navigation for short Markdown table delimiter cells.
 - Fixed preview activation in narrow VS Code editor groups.
 - Added working local relative-link navigation in the Webview.
@@ -16,17 +55,6 @@
 - Removed duplicate VS Code state updates when rendering an empty document.
 - Fixed numbered TOC entries being generated before their heading numbers were assigned.
 - Fixed TOC navigation to headings inside collapsed HTML details sections.
-- Added host-side relative-link validation, workspace-boundary checks, and symlink-safe resolution.
-- Enforced remote-image privacy with a trust-aware CSP; refresh the Webview policy when the setting or workspace trust changes.
-- Replaced the incomplete sanitizer stub with a strict local HTML allow-list sanitizer; raw HTML images now retain only validated attributes.
-- Fixed collapsed-code copy, multiline table text export, CSV formula guarding, and numeric negative-value preservation.
-- Fixed `$&`-style replacement corruption in code, Mermaid, and details placeholders.
-- Fixed nested-list/raw-HTML image path rewriting and multiline inline-code image rewriting.
-- Fixed reference definitions inside fenced code and valid Setext heading underlines.
-- Prevented search from modifying Mermaid SVG text; refreshed search labels on language changes.
-- Added system-theme change handling, observer disposal, pointer-cancel cleanup, and Escape modal cleanup.
-- Normalized persisted settings and made startup error rendering safe from HTML injection.
-- Added Node/static and browser DOM regression checks.
 
 ## 1.2.10
 

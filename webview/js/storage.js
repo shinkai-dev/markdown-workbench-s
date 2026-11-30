@@ -2,7 +2,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
 };
 (function(M) {
   var key = 'markdown-viewer-settings-v5', defaults = {
-    theme: 'dark', fontSize: 16, lineHeight: 1.85, docWidth: 1000, tocOpen: false, numbered: false, codeWrap: false, language: 'en'
+    theme: 'dark', fontSize: 16, lineHeight: 1.85, docWidth: 1000, tocOpen: false, numbered: false, codeWrap: false, language: 'en', allowRemoteImages: false
   };
   M.settings = Object.assign({
   }, defaults);
@@ -25,7 +25,8 @@ window.MarkdownViewer = window.MarkdownViewer || {
         tocOpen: loaded.tocOpen === true,
         numbered: loaded.numbered === true,
         codeWrap: loaded.codeWrap === true,
-        language: loaded.language === 'en' || loaded.language === 'ja' ? loaded.language : defaults.language
+        language: loaded.language === 'en' || loaded.language === 'ja' ? loaded.language : defaults.language,
+        allowRemoteImages: loaded.allowRemoteImages === true
       };
     } catch (e) {
       M.settings = Object.assign({}, defaults);

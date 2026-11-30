@@ -173,6 +173,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var inlineTicks = 0;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
+      if (!line.trim()) inlineTicks = 0;
       var fenceMatch = line.match(/^ *(`{3,}|~{3,})(.*)$/);
       if (fence) {
         out.push(line);
@@ -224,6 +225,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var inComment = false;
     for (var li = 0; li < lines.length; li++) {
       var line = lines[li];
+      if (!line.trim()) inlineTicks = 0;
       var fenceMatch = line.match(/^ *(`{3,}|~{3,})(.*)$/);
       if (!inComment && inlineTicks === 0 && fenceMatch) {
         if (!fence) fence = fenceMatch[1];
@@ -272,6 +274,13 @@ window.MarkdownViewer = window.MarkdownViewer || {
     if (!/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^\/\//.test(href)) return href;
     return '';
   }
+  function safeIdAttribute(raw) {
+    var idMatch = String(raw || '').match(/(?:^|\s)id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    var id = idMatch && (idMatch[1] || idMatch[2] || idMatch[3]);
+    var unsafeIdNames = /^(?:constructor|prototype|toString|valueOf|hasOwnProperty|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|document|window|location|name|length|forms|images|links|scripts|all|body|head|cookie|referrer|domain|write|open|close)$/i;
+    if (id && /^[A-Za-z][A-Za-z0-9_.:-]*$/.test(id) && !unsafeIdNames.test(id)) return ' id="' + escapeHtml(id) + '"';
+    return '';
+  }
   function normalizeAnchorAttributes(raw) {
     var attrs = '';
     var hrefMatch = raw.match(/(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
@@ -309,6 +318,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var width = widthMatch && (widthMatch[1] || widthMatch[2] || widthMatch[3]);
     var height = heightMatch && (heightMatch[1] || heightMatch[2] || heightMatch[3]);
     if (src) attrs += ' src="' + escapeHtml(src) + '"';
+    attrs += safeIdAttribute(raw);
     if (alt != null) attrs += ' alt="' + escapeHtml(alt) + '"';
     if (title) attrs += ' title="' + escapeHtml(title) + '"';
     if (width) attrs += ' width="' + width + '"';
@@ -328,6 +338,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var inlineTicks = 0;
     for (var li = 0; li < lines.length; li++) {
       var line = lines[li];
+      if (!line.trim()) inlineTicks = 0;
       var fm = line.match(/^ *(`{3,}|~{3,})(.*)$/);
       if (fence) {
         out.push(line);
@@ -356,7 +367,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
             else if (match[1]) normalizedTag = '</' + name + '>';
             else if (name === 'a') normalizedTag = '<a' + normalizeAnchorAttributes(match[3]) + '>';
             else if (name === 'img' && !match[1]) normalizedTag = '<img' + normalizeImageAttributes(match[3]) + '>';
-            else normalizedTag = '<' + name + '>';
+            else normalizedTag = '<' + name + safeIdAttribute(match[3]) + '>';
             // Closing BR tags are not meaningful; preserve them as text rather than
             // treating them as a supported structural tag.
             if (!(name === 'br' && match[1]) && !(name === 'img' && match[1])) {

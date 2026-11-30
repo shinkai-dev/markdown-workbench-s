@@ -2,12 +2,18 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const http = require('http');
+const https = require('https');
+const dns = require('dns');
+const net = require('net');
+const tls = require('tls');
 
 const MD_EXTS = ['.md', '.markdown', '.mdown', '.mkdn', '.txt'];
 const IMG_EXT_RE = /\.(png|jpe?g|gif|svg|webp|bmp|ico|avif)$/i;
 const SETTING_MAP = {
   theme: 'preview.theme', fontSize: 'preview.fontSize', lineHeight: 'preview.lineHeight',
-  docWidth: 'preview.contentWidth', language: 'preview.language'
+  docWidth: 'preview.contentWidth', language: 'preview.language',
+  allowRemoteImages: 'security.allowRemoteImages'
 };
 
 function isCsvFormulaRisk(value) {
@@ -118,24 +124,386 @@ function uiLang() {
   return String(vscode.env.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en';
 }
 function L(en, ja) { return uiLang() === 'ja' ? ja : en; }
+function clampSettingNumber(value, fallback, min, max, integer) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  const clamped = Math.max(min, Math.min(max, n));
+  return integer ? Math.round(clamped) : clamped;
+}
+// Workspace settings are untrusted input: a repository can ship a
+// .vscode/settings.json with values of the wrong type. Validate and clamp
+// everything here so the webview (which interpolates some values into its
+// settings modal) only ever receives well-typed, in-range values.
 function readSettings() {
   const c = cfg();
+  const theme = c.get('preview.theme', 'dark');
   return {
-    theme: c.get('preview.theme', 'dark'),
-    fontSize: c.get('preview.fontSize', 16),
-    lineHeight: c.get('preview.lineHeight', 1.85),
-    docWidth: c.get('preview.contentWidth', 1000),
-    language: uiLang()
+    theme: ['system', 'light', 'dark', 'high-contrast'].includes(theme) ? theme : 'dark',
+    fontSize: clampSettingNumber(c.get('preview.fontSize', 16), 16, 12, 24, true),
+    lineHeight: clampSettingNumber(c.get('preview.lineHeight', 1.85), 1.85, 1.2, 2.5, false),
+    docWidth: clampSettingNumber(c.get('preview.contentWidth', 1000), 1000, 520, 1400, true),
+    language: uiLang(),
+    allowRemoteImages: !!c.get('security.allowRemoteImages', false),
+    workspaceTrusted: !!vscode.workspace.isTrusted
   };
 }
+// Validate a webview-requested setting write per key before persisting it.
+function sanitizeSettingValue(key, value) {
+  switch (key) {
+    case 'theme': return ['system', 'light', 'dark', 'high-contrast'].includes(value) ? value : undefined;
+    case 'language': return (value === 'ja' || value === 'en') ? value : undefined;
+    case 'fontSize': return clampSettingNumber(value, NaN, 12, 24, true);
+    case 'lineHeight': return clampSettingNumber(value, NaN, 1.2, 2.5, false);
+    case 'docWidth': return clampSettingNumber(value, NaN, 520, 1400, true);
+    case 'allowRemoteImages': return typeof value === 'boolean' ? value : undefined;
+    default: return undefined;
+  }
+}
 function blockedImagePlaceholder(originalUrl) {
-  const label = L('Remote image blocked', 'リモート画像はブロック中');
+  const label = L('Remote image blocked — click to load', 'リモート画像はブロック中（クリックで表示）');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="64">' +
     '<rect width="360" height="64" rx="6" fill="#88888822" stroke="#88888866"/>' +
     '<text x="12" y="26" font-family="system-ui,sans-serif" font-size="13" fill="#888">' + label + '</text>' +
     '<text x="12" y="46" font-family="system-ui,sans-serif" font-size="11" fill="#888">' +
     String(originalUrl).slice(0, 60).replace(/[<>&"]/g, '') + '</text></svg>';
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+
+// --- Click-to-load for a single blocked remote image -------------------------
+// The webview asks the host to fetch one user-clicked image. The result is
+// returned as a data URI (already allowed by the CSP), so the global remote
+// image policy and CSP stay unchanged. Guards: http/https only, DNS results
+// are pinned and rejected when any address is private/loopback/link-local,
+// redirects are re-validated against a single overall deadline, and
+// size/time/content-type are capped. Concurrent fetches are limited and
+// in-flight requests for the same URL are shared.
+function normalizeIpAddress(ip) {
+  let value = String(ip || '').trim().toLowerCase();
+  if (value.charAt(0) === '[' && value.charAt(value.length - 1) === ']') value = value.slice(1, -1);
+  const hexMapped = value.match(/^(?:::ffff:|0:0:0:0:0:ffff:)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (hexMapped) {
+    const hi = parseInt(hexMapped[1], 16), lo = parseInt(hexMapped[2], 16);
+    return ((hi >> 8) & 255) + '.' + (hi & 255) + '.' + ((lo >> 8) & 255) + '.' + (lo & 255);
+  }
+  const dotted = value.match(/^(?:::ffff:|::)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (dotted) return dotted[1];
+  return value;
+}
+
+function expandIpv6Groups(value) {
+  let rest = String(value || '');
+  let head = [], tail = [];
+  const dbl = rest.indexOf('::');
+  if (dbl >= 0) {
+    const left = rest.slice(0, dbl), right = rest.slice(dbl + 2);
+    head = left ? left.split(':') : [];
+    tail = right ? right.split(':') : [];
+    const missing = 8 - head.length - tail.length;
+    if (missing < 1) return null;
+    const zeros = new Array(missing).fill('0');
+    return head.concat(zeros, tail).map((g) => parseInt(g, 16));
+  }
+  const parts = rest.split(':');
+  if (parts.length !== 8) return null;
+  return parts.map((g) => parseInt(g, 16));
+}
+
+function isPrivateIpAddress(ip) {
+  const value = normalizeIpAddress(ip);
+  // NAT64 prefixes embed an IPv4 address in the low 32 bits; a private
+  // embedded address (e.g. 64:ff9b::a9fe:101 = 169.254.1.1) is private.
+  if (value.startsWith('64:ff9b:')) {
+    const groups = expandIpv6Groups(value);
+    if (groups && groups[0] === 0x64 && groups[1] === 0xff9b &&
+        ((groups[2] === 0 && groups[3] === 0 && groups[4] === 0 && groups[5] === 0) ||
+         (groups[2] === 1 && groups[3] === 0))) {
+      const embedded = ((groups[6] >> 8) & 255) + '.' + (groups[6] & 255) + '.' + ((groups[7] >> 8) & 255) + '.' + (groups[7] & 255);
+      if (isPrivateIpAddress(embedded)) return true;
+    }
+  }
+  const v4 = value.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const a = +v4[1], b = +v4[2];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    // 100.64/10 (CGNAT) and 198.18/15 (benchmarking) are intentionally not
+    // blocked: fake-IP proxies resolve public hosts into 198.18/15, and
+    // CGNAT space hosts legitimate public content. The fetch is always
+    // user-initiated by clicking one specific image.
+    if (a >= 224) return true;
+    return false;
+  }
+  if (value === '::1' || value === '::') return true;
+  if (/^fe[89ab]/.test(value)) return true;
+  if (/^f[cd]/.test(value)) return true;
+  return false;
+}
+
+async function resolvePublicAddresses(hostname, timeoutMs) {
+  const host = normalizeIpAddress(hostname);
+  if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.localhost')) {
+    throw new Error('blocked host');
+  }
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(':')) {
+    if (isPrivateIpAddress(host)) throw new Error('blocked address');
+    return [{ address: host, family: host.includes(':') ? 6 : 4 }];
+  }
+  let records;
+  if (timeoutMs && Number.isFinite(timeoutMs)) {
+    let timer = null;
+    try {
+      records = await Promise.race([
+        dns.promises.lookup(host, { all: true, verbatim: true }),
+        new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('timeout')), timeoutMs); })
+      ]);
+    } finally { if (timer) clearTimeout(timer); }
+  } else {
+    records = await dns.promises.lookup(host, { all: true, verbatim: true });
+  }
+  if (!records.length) throw new Error('host not found');
+  // Connect only to validated public addresses, but do not fail the whole
+  // lookup because one record is private (some resolvers return a private
+  // AAAA alongside a public A, or vice versa). Blocked only if none remain.
+  const publicRecords = records.filter((record) => !isPrivateIpAddress(record.address));
+  if (!publicRecords.length) throw new Error('blocked address');
+  return publicRecords;
+}
+
+function consumeImageResponse(url, res, resolve, reject, destroy) {
+  const fail = (err) => { err.stage = 'response'; reject(err); };
+  res.on('error', fail);
+  const status = res.statusCode || 0;
+  if (status >= 300 && status < 400 && res.headers.location) {
+    res.resume();
+    let next;
+    try { next = new URL(res.headers.location, url).toString(); }
+    catch (e) { fail(new Error('invalid redirect')); return; }
+    resolve({ redirect: next });
+    return;
+  }
+  if (status !== 200) { res.resume(); fail(new Error('http ' + status)); return; }
+  const type = String(res.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (type && !/^image\//.test(type)) { res.resume(); fail(new Error('not an image')); return; }
+  const chunks = [];
+  let total = 0;
+  res.on('data', (chunk) => {
+    total += chunk.length;
+    if (total > 10 * 1024 * 1024) { destroy(new Error('image too large')); return; }
+    chunks.push(chunk);
+  });
+  res.on('end', () => resolve({ buffer: Buffer.concat(chunks), type }));
+}
+
+function fetchOnce(url, pinned, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const transport = url.protocol === 'https:' ? https : http;
+    let responded = false;
+    const req = transport.request(url, {
+      method: 'GET',
+      headers: { 'user-agent': 'MarkdownWorkbenchS/1.2.11', 'accept': 'image/*,*/*;q=0.1' },
+      timeout: timeoutMs,
+      // Modern Node (Happy Eyeballs / autoSelectFamily) calls lookup with
+      // options.all === true and expects an array of {address, family};
+      // answering with a single address makes Node throw
+      // ERR_INVALID_IP_ADDRESS before connecting.
+      lookup: (hostname, options, callback) => {
+        if (options && options.all) callback(null, [{ address: pinned.address, family: pinned.family }]);
+        else callback(null, pinned.address, pinned.family);
+      }
+    }, (res) => {
+      responded = true;
+      consumeImageResponse(url, res, resolve, reject, (err) => req.destroy(err));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', (err) => { if (!responded) err.stage = 'connect'; reject(err); });
+    req.end();
+  });
+}
+
+function configuredProxyUrl(url) {
+  try {
+    const noProxy = String(process.env.NO_PROXY || process.env.no_proxy || '');
+    const host = url.hostname.toLowerCase();
+    const bypassed = noProxy.split(',').some((entry) => {
+      const item = entry.trim().toLowerCase().replace(/^\./, '');
+      return item === '*' || (item && (host === item || host.endsWith('.' + item)));
+    });
+    if (bypassed) return null;
+    let proxy = '';
+    try {
+      const cfgProxy = vscode.workspace.getConfiguration('http').get('proxy');
+      if (typeof cfgProxy === 'string') proxy = cfgProxy;
+    } catch (e) { /* configuration unavailable; fall through to env */ }
+    if (!proxy) {
+      // Node >= 24 with NODE_USE_ENV_PROXY already routes plain http/https
+      // requests through the environment proxy by itself; adding a manual
+      // proxy hop on top would double-proxy and break the request.
+      const nodeEnvProxy = String(process.env.NODE_USE_ENV_PROXY || '');
+      if (nodeEnvProxy && nodeEnvProxy !== '0' && nodeEnvProxy.toLowerCase() !== 'false') return null;
+      proxy = url.protocol === 'https:'
+        ? (process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy || '')
+        : (process.env.HTTP_PROXY || process.env.http_proxy || '');
+    }
+    proxy = String(proxy || '').trim();
+    if (!proxy) return null;
+    const proxyUrl = new URL(/^https?:\/\//i.test(proxy) ? proxy : 'http://' + proxy);
+    return proxyUrl;
+  } catch (e) {
+    return null;
+  }
+}
+
+// When a proxy is configured the proxy resolves the host, so local DNS
+// pinning does not apply. Still refuse hosts that are plainly local:
+// literal private IPs, localhost names, and names that resolve locally to
+// private addresses only. A local DNS failure is not fatal here because
+// the proxy may be the resolver.
+async function assertProxyTargetAllowed(url, timeoutMs) {
+  const host = normalizeIpAddress(url.hostname);
+  if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.localhost')) {
+    throw new Error('blocked host');
+  }
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(':')) {
+    if (isPrivateIpAddress(host)) throw new Error('blocked address');
+    return;
+  }
+  try {
+    await resolvePublicAddresses(host, timeoutMs);
+  } catch (e) {
+    if (e && e.message === 'blocked address') throw e;
+  }
+}
+
+function fetchViaProxy(url, proxyUrl, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let responded = false;
+    const fail = (err) => { if (!responded) err.stage = 'connect'; reject(err); };
+    const headers = { 'user-agent': 'MarkdownWorkbenchS/1.2.11', 'accept': 'image/*,*/*;q=0.1' };
+    const proxyPort = Number(proxyUrl.port) || (proxyUrl.protocol === 'https:' ? 443 : 80);
+    if (url.protocol === 'http:') {
+      const req = http.request({
+        host: proxyUrl.hostname, port: proxyPort, method: 'GET',
+        path: url.toString(), headers: Object.assign({ host: url.host }, headers), timeout: timeoutMs
+      }, (res) => {
+        responded = true;
+        consumeImageResponse(url, res, resolve, reject, (err) => req.destroy(err));
+      });
+      req.on('timeout', () => req.destroy(new Error('timeout')));
+      req.on('error', fail);
+      req.end();
+      return;
+    }
+    const targetPort = Number(url.port) || 443;
+    const connectReq = http.request({
+      host: proxyUrl.hostname, port: proxyPort, method: 'CONNECT',
+      path: url.hostname + ':' + targetPort, timeout: timeoutMs
+    });
+    connectReq.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) {
+        socket.destroy();
+        const err = new Error('proxy connect failed');
+        err.stage = 'connect';
+        reject(err);
+        return;
+      }
+      // Hand the tunnel socket to an https.Agent whose createConnection
+      // wraps it in TLS exactly once (returning a pre-made TLS socket to
+      // https.request directly would negotiate TLS twice and fail).
+      const agent = new https.Agent();
+      agent.createConnection = (opts, cb) => {
+        const tlsSocket = tls.connect({ socket, servername: url.hostname }, () => cb(null, tlsSocket));
+        tlsSocket.on('error', (err) => { socket.destroy(); cb(err); });
+      };
+      const req = https.request({
+        hostname: url.hostname, port: targetPort, method: 'GET',
+        path: url.pathname + url.search, headers, timeout: timeoutMs, agent
+      }, (res2) => {
+        responded = true;
+        consumeImageResponse(url, res2, resolve, reject, (err) => req.destroy(err));
+      });
+      req.on('timeout', () => req.destroy(new Error('timeout')));
+      req.on('error', fail);
+      req.end();
+    });
+    connectReq.on('timeout', () => connectReq.destroy(new Error('timeout')));
+    connectReq.on('error', fail);
+    connectReq.end();
+  });
+}
+
+async function fetchRemoteImageBuffer(rawUrl) {
+  const deadline = Date.now() + 15000;
+  let urlText = String(rawUrl || '').trim();
+  if (/^\/\//.test(urlText)) urlText = 'https:' + urlText;
+  for (let hop = 0; hop <= 3; hop++) {
+    const url = new URL(urlText);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('unsupported protocol');
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error('timeout');
+    const proxyUrl = configuredProxyUrl(url);
+    let result;
+    if (proxyUrl) {
+      await assertProxyTargetAllowed(url, remaining);
+      result = await fetchViaProxy(url, proxyUrl, Math.max(1, deadline - Date.now()));
+    } else {
+      const addresses = await resolvePublicAddresses(url.hostname, remaining);
+      let lastError = null;
+      result = null;
+      for (const pinned of addresses) {
+        try {
+          result = await fetchOnce(url, pinned, Math.max(1, deadline - Date.now()));
+          lastError = null;
+          break;
+        } catch (e) {
+          lastError = e;
+          // Only connection-level failures justify trying the next
+          // address; an HTTP response (even an error) is definitive.
+          if (!e || e.stage !== 'connect') throw e;
+        }
+      }
+      if (!result) throw lastError || new Error('connection failed');
+    }
+    if (!result.redirect) return result;
+    if (hop === 3) throw new Error('too many redirects');
+    urlText = result.redirect;
+  }
+  throw new Error('too many redirects');
+}
+
+const remoteImageInFlight = new Map();
+let remoteImageActive = 0;
+const remoteImageWaiters = [];
+function fetchRemoteImageAsDataUri(rawUrl) {
+  const key = String(rawUrl || '').trim();
+  if (remoteImageInFlight.has(key)) return remoteImageInFlight.get(key);
+  const promise = (async () => {
+    if (remoteImageActive >= 3) await new Promise((resolve) => remoteImageWaiters.push(resolve));
+    remoteImageActive++;
+    try {
+      const body = await fetchRemoteImageBuffer(key);
+      let type = body.type;
+      if (!type) {
+        const b = body.buffer;
+        if (b.length > 3 && b[0] === 0x89 && b[1] === 0x50) type = 'image/png';
+        else if (b.length > 2 && b[0] === 0xff && b[1] === 0xd8) type = 'image/jpeg';
+        else if (b.length > 3 && b.toString('ascii', 0, 3) === 'GIF') type = 'image/gif';
+        else if (b.length > 11 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') type = 'image/webp';
+        else throw new Error('unknown image type');
+      }
+      return 'data:' + type + ';base64,' + body.buffer.toString('base64');
+    } finally {
+      remoteImageActive--;
+      remoteImageInFlight.delete(key);
+      const next = remoteImageWaiters.shift();
+      if (next) next();
+    }
+  })();
+  remoteImageInFlight.set(key, promise);
+  promise.catch(() => {});
+  return promise;
 }
 
 function prepareMarkdownForWebview(text, documentUri, webview, allowRemoteImages) {
@@ -233,7 +601,14 @@ function prepareMarkdownForWebview(text, documentUri, webview, allowRemoteImages
     const mapped = mapDestination(original);
     if (mapped == null) return tag;
     const attrSafe = mapped.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    return tag.slice(0, m.index) + m[1] + '"' + attrSafe + '"' + tag.slice(m.index + m[0].length);
+    let rewritten = tag.slice(0, m.index) + m[1] + '"' + attrSafe + '"' + tag.slice(m.index + m[0].length);
+    // For a blocked remote image, keep the original URL in the title so the
+    // webview can offer click-to-load for this one image (see loadRemoteImage).
+    if (!allowRemoteImages && /^(?:https?:|\/\/)/i.test(String(original).trim()) && !/\btitle\s*=/i.test(rewritten)) {
+      const titleSafe = String(original).trim().replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      rewritten = rewritten.replace(/\/?>$/, (close) => ' title="' + titleSafe + '"' + close);
+    }
+    return rewritten;
   }
   let inlineCodeRun = 0;
   function rewriteImages(line) {
@@ -255,7 +630,7 @@ function prepareMarkdownForWebview(text, documentUri, webview, allowRemoteImages
         out += line.slice(i, i + run); i += run; continue;
       }
       // FIX: raw HTML <img src="relative/path"> is now rewritten too.
-      if (!codeRun && /^<img\b/i.test(line.slice(i)) && (i === 0 || /[\s(>]/.test(line.charAt(i - 1)))) {
+      if (!codeRun && line.charAt(i) === '<' && /^<img\b/i.test(line.slice(i, i + 5)) && (i === 0 || /[\s(>]/.test(line.charAt(i - 1)))) {
         const end = line.indexOf('>', i);
         if (end >= 0) {
           const tag = line.slice(i, end + 1);
@@ -297,7 +672,11 @@ function prepareMarkdownForWebview(text, documentUri, webview, allowRemoteImages
     if (!IMG_EXT_RE.test(decoded.split(/[?#]/)[0])) return line;
     const mapped = mapDestination(dest);
     if (mapped == null) return line;
-    return m[1] + mapped + (m[3] || '');
+    let rest = m[3] || '';
+    if (!allowRemoteImages && /^(?:https?:|\/\/)/i.test(dest) && !rest.trim()) {
+      rest = ' "' + String(dest).replace(/"/g, '%22') + '"';
+    }
+    return m[1] + mapped + rest;
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -311,7 +690,7 @@ function prepareMarkdownForWebview(text, documentUri, webview, allowRemoteImages
     if (fence && !(fence[1].charAt(0) === '`' && fence[2].indexOf('`') >= 0)) {
       fenceChar = fence[1].charAt(0); fenceLength = fence[1].length; continue;
     }
-    if (!line.trim()) continue;
+    if (!line.trim()) { inlineCodeRun = 0; continue; }
     const listMarker = line.match(/^( *)(?:[-+*]|\d+[.)])[ \t]+/);
     const indent = listMarker ? listMarker[1].length : (line.match(/^ */) || [''])[0].length;
     if (listMarker) {
@@ -419,7 +798,7 @@ function activate(context) {
       { viewColumn: previewColumn, preserveFocus: false },
       { enableScripts: true, retainContextWhenHidden: true });
     mermaidPanels.add(mermaidPanel);
-    mermaidPanel.onDidDispose(() => mermaidPanels.delete(mermaidPanel), null, context.subscriptions);
+    mermaidPanel.onDidDispose(() => mermaidPanels.delete(mermaidPanel));
     mermaidPanel.webview.html = getMermaidWebviewHtml(svg, language, theme);
     mermaidPanel.reveal(previewColumn, false);
   };
@@ -429,31 +808,54 @@ function activate(context) {
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(vscode.Uri.file(path.dirname(rec.uri.fsPath)), path.basename(rec.uri.fsPath)));
     const maybeRefresh = () => {
+      cancelPanelDisposeOnDelete(rec);
       const openInEditor = vscode.workspace.textDocuments.some(d => d.uri.toString() === rec.uri.toString());
       if (!openInEditor) sendDocument(rec, true);
     };
     watcher.onDidChange(maybeRefresh);
     watcher.onDidCreate(maybeRefresh);
+    watcher.onDidDelete(() => schedulePanelDisposeOnDelete(rec));
     rec.watcher = watcher;
+  };
+  // A delete may be half of a delete-then-recreate save (write a temp file,
+  // then rename it over the original). Give recreation a short grace period
+  // before closing the preview; a change/create in the meantime cancels it,
+  // and at the deadline the file's existence is checked once more.
+  const schedulePanelDisposeOnDelete = (rec) => {
+    if (!rec.panel) return;
+    if (rec.deleteTimer) clearTimeout(rec.deleteTimer);
+    rec.deleteTimer = setTimeout(() => {
+      rec.deleteTimer = null;
+      if (!rec.panel) return;
+      if (fs.existsSync(rec.uri.fsPath)) { sendDocument(rec, true); return; }
+      rec.panel.dispose();
+    }, 750);
+  };
+  const cancelPanelDisposeOnDelete = (rec) => {
+    if (rec.deleteTimer) { clearTimeout(rec.deleteTimer); rec.deleteTimer = null; }
   };
   const cleanupRecord = (rec) => {
     if (rec.timer) { clearTimeout(rec.timer); rec.timer = null; }
+    if (rec.deleteTimer) { clearTimeout(rec.deleteTimer); rec.deleteTimer = null; }
     rec.pending.forEach(resolve => resolve());
     rec.pending.clear();
     if (rec.watcher) { rec.watcher.dispose(); rec.watcher = null; }
-    records.delete(rec.uri.toString());
+    if (records.get(rec.uri.toString()) === rec) records.delete(rec.uri.toString());
     rec.panel = null;
   };
   const wirePanel = (rec) => {
     const panel = rec.panel;
     panel.iconPath = vscode.Uri.file(path.join(context.extensionPath, 'webview', 'assets', 'binoculars.svg'));
-    panel.onDidDispose(() => cleanupRecord(rec), null, context.subscriptions);
+    // These listeners belong to the panel's own event emitters, which are
+    // disposed together with the panel; registering them in
+    // context.subscriptions would keep a dead disposable per panel forever.
+    panel.onDidDispose(() => cleanupRecord(rec));
     panel.onDidChangeViewState(async event => {
       if (!rec.panel || !event.webviewPanel.visible || !rec.ready) return;
       if (syncPreviewToSourceGroup(rec)) return;
       const refreshed = await sendDocument(rec, false);
       if (!refreshed && rec.panel) rec.panel.webview.postMessage({ type: 'renderReady' });
-    }, null, context.subscriptions);
+    });
     panel.webview.onDidReceiveMessage(async message => {
       if (!rec.panel) return;
       if (message.type === 'ready') {
@@ -474,7 +876,11 @@ function activate(context) {
           if (['http', 'https', 'mailto'].includes(uri.scheme)) await vscode.env.openExternal(uri);
         } catch (error) { console.warn('Unable to open external Markdown link:', error); }
       } else if (message.type === 'openSource') {
-        await revealSource(rec, message.line || 1, message.column || 1);
+        try {
+          await revealSource(rec, message.line || 1, message.column || 1);
+        } catch (e) {
+          vscode.window.showWarningMessage(L(`Could not open the source: ${e.message}`, `ソースを開けませんでした: ${e.message}`));
+        }
       } else if (message.type === 'openMermaid') {
         openMermaidDiagram(rec, message.svg || '', message.language || 'en', message.theme || 'light');
       } else if (message.type === 'openRelativeLink') {
@@ -507,9 +913,25 @@ function activate(context) {
         } catch (e) {
           vscode.window.showWarningMessage(L(`Could not open link: ${e.message}`, `リンクを開けませんでした: ${e.message}`));
         }
+      } else if (message.type === 'loadRemoteImage') {
+        const requestId = message.requestId;
+        try {
+          const dataUri = await fetchRemoteImageAsDataUri(message.url);
+          if (rec.panel) rec.panel.webview.postMessage({ type: 'remoteImageResult', requestId, ok: true, dataUri });
+        } catch (e) {
+          const reason = String((e && (e.code || e.message)) || 'error').slice(0, 80);
+          if (rec.panel) rec.panel.webview.postMessage({ type: 'remoteImageResult', requestId, ok: false, reason });
+        }
       } else if (message.type === 'updateSetting') {
         const key = SETTING_MAP[message.key];
-        if (key) await cfg().update(key, message.value, vscode.ConfigurationTarget.Global);
+        const value = sanitizeSettingValue(message.key, message.value);
+        if (key && value !== undefined && !Number.isNaN(value)) {
+          try {
+            await cfg().update(key, value, vscode.ConfigurationTarget.Global);
+          } catch (e) {
+            vscode.window.showWarningMessage(L('Could not save the setting.', '設定を保存できませんでした'));
+          }
+        }
       } else if (message.type === 'exportCsv') {
         let ok = false, cancelled = false;
         try {
@@ -524,7 +946,7 @@ function activate(context) {
             // the closing quote before a row terminator would otherwise be modified.
             if (cfg().get('export.guardCsvFormulas', true)) csv = protectCsvFormulaFields(csv);
             if (!csv.startsWith('\uFEFF')) csv = '\uFEFF' + csv;
-            fs.writeFileSync(target.fsPath, csv, 'utf8');
+            await fs.promises.writeFile(target.fsPath, csv, 'utf8');
             ok = true;
           }
         } catch (e) {
@@ -532,7 +954,7 @@ function activate(context) {
         }
         if (rec.panel) rec.panel.webview.postMessage({ type: 'exportCsvResult', ok, cancelled });
       }
-    }, null, context.subscriptions);
+    });
     installWatcher(rec);
   };
   const buildPanel = (uri, panel) => {
@@ -594,6 +1016,11 @@ function activate(context) {
       } catch (_) { panel.dispose(); }
     }
   }));
+  // Mermaid diagram tabs hold only a rendered SVG snapshot; they cannot be
+  // restored after a reload, so dispose them instead of reviving a blank tab.
+  context.subscriptions.push(vscode.window.registerWebviewPanelSerializer('markdownWorkbenchSMermaid', {
+    async deserializeWebviewPanel(panel) { panel.dispose(); }
+  }));
   context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(e => {
     const rec = records.get(e.document.uri.toString());
     if (!rec || !rec.panel) return;
@@ -632,7 +1059,7 @@ function activate(context) {
   context.subscriptions.push(vscode.workspace.onDidDeleteFiles(e => {
     e.files.forEach(uri => {
       const rec = records.get(uri.toString());
-      if (rec && rec.panel) rec.panel.dispose();
+      if (rec) schedulePanelDisposeOnDelete(rec);
     });
   }));
   context.subscriptions.push(vscode.workspace.onDidRenameFiles(e => {
@@ -696,4 +1123,4 @@ function getWebviewHtml(context, webview) {
 }
 
 function deactivate() { }
-module.exports = { activate, deactivate, decodeSafeRelativeLinkHref, isPathWithinRoot, protectCsvFormulaFields, prepareMarkdownForWebview, getWebviewHtml };
+module.exports = { activate, deactivate, decodeSafeRelativeLinkHref, isPathWithinRoot, protectCsvFormulaFields, prepareMarkdownForWebview, getWebviewHtml, isPrivateIpAddress, fetchRemoteImageAsDataUri };

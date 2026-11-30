@@ -113,7 +113,22 @@ window.MarkdownViewer = window.MarkdownViewer || {};
       return;
     }
 
-    var lowerQuery = query.toLocaleLowerCase();
+    // Lowercase per code unit and remember, for every lowered index, the
+    // original index it came from. Some characters change length when
+    // lowercased (e.g. 'İ' -> 'i̇'), which would otherwise shift every
+    // following hit position.
+    function lowerWithMap(text) {
+      var lower = '';
+      var map = [];
+      for (var i = 0; i < text.length; i++) {
+        var loweredChar = text[i].toLocaleLowerCase();
+        for (var k = 0; k < loweredChar.length; k++) map.push(i);
+        lower += loweredChar;
+      }
+      map.push(text.length);
+      return { lower: lower, map: map };
+    }
+    var lowerQuery = lowerWithMap(query).lower;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: function (node) {
         if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
@@ -131,26 +146,33 @@ window.MarkdownViewer = window.MarkdownViewer || {};
 
     nodes.forEach(function (textNode) {
       var original = textNode.nodeValue;
-      var lowerText = original.toLocaleLowerCase();
+      var lowered = lowerWithMap(original);
+      var lowerText = lowered.lower;
       var positions = [];
       var from = 0;
       var found;
       while ((found = lowerText.indexOf(lowerQuery, from)) !== -1) {
-        positions.push(found);
+        var origStart = lowered.map[found];
+        var origEnd = lowered.map[found + lowerQuery.length];
+        // A match that ends inside one original character's lowered form
+        // (e.g. query 'i' against 'İ') covers that whole character.
+        if (origEnd <= origStart) origEnd = origStart + 1;
+        positions.push([origStart, origEnd]);
         from = found + Math.max(1, lowerQuery.length);
       }
       if (!positions.length || !textNode.parentNode) return;
 
       var fragment = document.createDocumentFragment();
       var cursor = 0;
-      positions.forEach(function (start) {
+      positions.forEach(function (range) {
+        var start = range[0], end = range[1];
         if (start > cursor) fragment.appendChild(document.createTextNode(original.slice(cursor, start)));
         var hit = document.createElement('mark');
         hit.className = 'search-hit';
-        hit.textContent = original.slice(start, start + query.length);
+        hit.textContent = original.slice(start, end);
         fragment.appendChild(hit);
         results.push(hit);
-        cursor = start + query.length;
+        cursor = end;
       });
       if (cursor < original.length) fragment.appendChild(document.createTextNode(original.slice(cursor)));
       textNode.parentNode.replaceChild(fragment, textNode);

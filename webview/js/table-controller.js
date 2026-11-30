@@ -318,7 +318,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
         }
       })
     }
-    function sortBy(index) {
+    function sortBy(index, silent) {
       var next = sortState.index === index ? sortState.direction + 1: 1;
       if (next > 2) next = 0;
       sortState = {
@@ -342,7 +342,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
       }
       updateSortUI();
       applyFilters();
-      M.notify(next === 0 ?(M.t('sortCleared')): (next === 1 ?(M.t('sortedAscending')): (M.t('sortedDescending'))));
+      if (!silent) M.notify(next === 0 ?(M.t('sortCleared')): (next === 1 ?(M.t('sortedAscending')): (M.t('sortedDescending'))));
     }
     function openFilter(i, button) {
       document.querySelectorAll('.table-filter-popover').forEach(function(x) {
@@ -619,8 +619,8 @@ window.MarkdownViewer = window.MarkdownViewer || {
         sortState = {
           index: state.sort.index, direction: 0
         };
-        sortBy(state.sort.index);
-        if (state.sort.direction === 2) sortBy(state.sort.index);
+        sortBy(state.sort.index, true);
+        if (state.sort.direction === 2) sortBy(state.sort.index, true);
       } else {
         sortState = {
           index: - 1, direction: 0
@@ -716,21 +716,71 @@ window.MarkdownViewer = window.MarkdownViewer || {
       }
     });
   };
+  function tableSignature(block) {
+    var cells = block.querySelectorAll('thead th');
+    if ( ! cells.length) cells = block.querySelectorAll('tr:first-child th, tr:first-child td');
+    // cleanCellText strips the column-action buttons; the sort button's
+    // glyph is state-dependent (↕ vs ↑/↓), so raw textContent would make
+    // the signature differ between the sorted table and its re-render.
+    return Array.prototype.map.call(cells, function(c) {
+      return cleanCellText(c).trim()
+    }).join('|').slice(0, 200);
+  }
   M.captureTableStates = function(root) {
     var out =[];
     if ( ! root) return out;
     root.querySelectorAll('.md-table-block').forEach(function(block) {
-      out.push(block._mvGetTableState ? block._mvGetTableState(): null)
+      var state = block._mvGetTableState ? block._mvGetTableState(): null;
+      out.push(state ? {
+        sig: tableSignature(block), data: state
+      }: null)
     });
     return out;
   };
   M.restoreTableStates = function(root, states) {
     if ( ! root || ! Array.isArray(states)) return;
-    root.querySelectorAll('.md-table-block').forEach(function(block, i) {
-      if (block._mvRestoreTableState && states[i]) block._mvRestoreTableState(states[i])
+    var pool = states.slice();
+    root.querySelectorAll('.md-table-block').forEach(function(block) {
+      if ( ! block._mvRestoreTableState) return;
+      var sig = tableSignature(block);
+      var poolIndex = -1;
+      for (var k = 0; k < pool.length; k++) {
+        if (pool[k] && typeof pool[k].sig === 'string' && pool[k].sig === sig) { poolIndex = k; break; }
+      }
+      if (poolIndex < 0) return;
+      var entry = pool.splice(poolIndex, 1)[0];
+      if (entry.data) block._mvRestoreTableState(entry.data);
     });
   };
-  M.initTables = function(root) {
-    root.querySelectorAll('.md-table-block').forEach(init)
-  }
+  // Initialize tables in time-boxed slices so a document with many tables
+  // does not block the preview for seconds: the document is readable and
+  // interactive after the first slice, and initialization continues in the
+  // background. shouldContinue (optional) aborts the remaining slices when
+  // the caller has moved on to a newer render.
+  M.initTables = function(root, shouldContinue) {
+    var blocks = Array.prototype.slice.call(root.querySelectorAll('.md-table-block'));
+    if (!blocks.length) return Promise.resolve();
+    var index = 0;
+    return new Promise(function(resolve) {
+      function step() {
+        if (shouldContinue && ! shouldContinue()) {
+          resolve();
+          return;
+        }
+        var start = performance.now();
+        while (index < blocks.length) {
+          init(blocks[index]);
+          index++;
+          if (performance.now() - start >= 8) break;
+        }
+        if (index >= blocks.length) {
+          resolve();
+          return;
+        }
+        if (window.requestAnimationFrame) requestAnimationFrame(step);
+        else setTimeout(step, 0);
+      }
+      step();
+    });
+  };
 })(window.MarkdownViewer);

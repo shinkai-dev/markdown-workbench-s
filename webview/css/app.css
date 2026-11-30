@@ -1773,6 +1773,13 @@ body.vscode-webview:not(.mv-preview-ready) #app {
   .workspace.sidebar-collapsed .sidebar {
     transform: translateX(-105%);
   }
+
+  /* The toggle only switches sidebar-collapsed on .workspace (the .open
+     class is never set), so without this rule the sidebar could never be
+     shown at narrow widths. */
+  .workspace:not(.sidebar-collapsed) .sidebar {
+    transform: none;
+  }
 }
 
 /* v47: compact TOC controls. The collapsed-menu button lives inside the
@@ -1971,3 +1978,8 @@ body.vscode-webview:not(.mv-preview-ready) #app {
 }
 .filter-values-note { padding: 4px 8px; opacity: .7; font-size: 12px; }
 .filter-value-search { width: 100%; box-sizing: border-box; margin: 4px 0; }
+.mw-blocked-remote { cursor: pointer; }
+.mw-blocked-remote:hover { outline: 2px solid var(--accent, #4da3ff); outline-offset: 2px; }
+.mw-remote-loading { opacity: .5; pointer-events: none; }
+.setting-note { display: block; opacity: .7; font-size: 11px; margin-top: 2px; }
+.setting input[type="checkbox"] { align-self: flex-start; width: 18px; height: 18px; padding: 0; border: none; accent-color: var(--accent, #4da3ff); }

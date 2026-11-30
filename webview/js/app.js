@@ -5,9 +5,9 @@ window.MarkdownViewer = window.MarkdownViewer || {
   if (M.vscode && document.body) document.body.classList.add('mv-preview-boot');
   var I18N = {
     ja: {
-      settings: '表示設定', toc: '目次', openSidebar: 'サイドバーを開く', searchToc: '目次を検索', open: '開く', notLoaded: '未読込', loading: 'Markdownファイルを開くか、ここへドラッグ＆ドロップしてください', emptyTitle: 'Markdown Viewer', emptyText: 'Markdownファイルを開くか、ここへドラッグ＆ドロップしてください。', theme: 'テーマ', system: 'システム', light: 'ライト', dark: 'ダーク', contrast: 'ハイコントラスト', fontSize: '文字サイズ', fontSizeMinus: '−', fontSizePlus: '＋', lineHeight: '行間', documentWidth: '本文幅', language: '言語', english: 'English', japanese: '日本語', close: '閉じる', widthMinus: '−', widthPlus: '＋', empty: 'Markdownドキュメントは空です。', characters: '{n}文字', csvExportCancelled: 'CSVの保存をキャンセルしました', rendering: '描画中…', renderError: '読み込み・描画エラー', failed: '処理に失敗しました', copied: 'コピーしました', codeCopied: 'コードをコピーしました', clipboardUnavailable: 'クリップボードを利用できません', codeCopy: 'コピー', codeWrap: '折り返し', codeCollapse: '折りたたみ', codeExpand: '展開', copyColumn: '列をコピー', tableFirstColumn: '先頭列固定', tableFirstRow: '先頭行固定', tableBoth: '両方固定', tableResetColumns: '列幅リセット', tableResetSize: '表サイズリセット', tableCopy: 'コピー', tableCsv: 'CSV', columnActions: '列の操作', filterColumn: '絞り込み', filterAllClear: 'すべて解除', sortAscending: '昇順', sortDescending: '降順', sortClear: '並べ替え解除', filterTitle: '「{title}」を絞り込み', filterInput: '文字を入力', filterSpecial: '特殊条件', filterValues: '値', filterValueSearch: '値を検索', filterValuesTruncated: '他 {n} 件は省略中（値検索で絞り込めます）', filterApply: '適用', filterReset: '解除', emptyValue: '空白', nonEmptyValue: '空白以外', filteringSummary: '{active}列で絞り込み中 · {shown} / {total} 行', tableFiltered: '表を絞り込みました', columnFilterCleared: '列の絞り込みを解除しました', allTableFiltersCleared: '表の絞り込みをすべて解除しました', sortCleared: '表の並べ替えを解除しました', sortedAscending: '昇順に並べ替えました', sortedDescending: '降順に並べ替えました', columnCopied: '列をコピーしました', tableCopied: '表をコピーしました', csvSaved: 'CSVを保存しました', csvSaveFailed: 'CSV保存に失敗しました', tableWidthChanged: '表の横幅を変更しました', tableSizeChanged: '表サイズを変更しました', columnWidthResize: '列幅を変更', mermaidZoom: '倍率', mermaidZoomOut: '縮小', mermaidZoomIn: '拡大', mermaidSource: 'ソースも表示', mermaidOpen: '図だけ表示', popupBlocked: '新しいタブを開けませんでした。ポップアップを許可してください。', mermaidDiagram: 'Mermaid図', documentSearch: 'ページ内検索', searchPlaceholder: '検索語を入力', searchResults: '検索結果：{n}件', searchClose: '閉じる', searchPrevious: '前の検索結果', searchNext: '次の検索結果'
+      settings: '表示設定', toc: '目次', openSidebar: 'サイドバーを開く', searchToc: '目次を検索', open: '開く', notLoaded: '未読込', loading: 'Markdownファイルを開くか、ここへドラッグ＆ドロップしてください', emptyTitle: 'Markdown Viewer', emptyText: 'Markdownファイルを開くか、ここへドラッグ＆ドロップしてください。', theme: 'テーマ', system: 'システム', light: 'ライト', dark: 'ダーク', contrast: 'ハイコントラスト', fontSize: '文字サイズ', fontSizeMinus: '−', fontSizePlus: '＋', lineHeight: '行間', documentWidth: '本文幅', language: '言語', english: 'English', japanese: '日本語', close: '閉じる', widthMinus: '−', widthPlus: '＋', empty: 'Markdownドキュメントは空です。', characters: '{n}文字', csvExportCancelled: 'CSVの保存をキャンセルしました', rendering: '描画中…', renderError: '読み込み・描画エラー', failed: '処理に失敗しました', copied: 'コピーしました', codeCopied: 'コードをコピーしました', clipboardUnavailable: 'クリップボードを利用できません', codeCopy: 'コピー', codeWrap: '折り返し', codeCollapse: '折りたたみ', codeExpand: '展開', copyColumn: '列をコピー', tableFirstColumn: '先頭列固定', tableFirstRow: '先頭行固定', tableBoth: '両方固定', tableResetColumns: '列幅リセット', tableResetSize: '表サイズリセット', tableCopy: 'コピー', tableCsv: 'CSV', columnActions: '列の操作', filterColumn: '絞り込み', filterAllClear: 'すべて解除', sortAscending: '昇順', sortDescending: '降順', sortClear: '並べ替え解除', filterTitle: '「{title}」を絞り込み', filterInput: '文字を入力', filterSpecial: '特殊条件', filterValues: '値', filterValueSearch: '値を検索', filterValuesTruncated: '他 {n} 件は省略中（値検索で絞り込めます）', filterApply: '適用', filterReset: '解除', emptyValue: '空白', nonEmptyValue: '空白以外', filteringSummary: '{active}列で絞り込み中 · {shown} / {total} 行', tableFiltered: '表を絞り込みました', columnFilterCleared: '列の絞り込みを解除しました', allTableFiltersCleared: '表の絞り込みをすべて解除しました', sortCleared: '表の並べ替えを解除しました', sortedAscending: '昇順に並べ替えました', sortedDescending: '降順に並べ替えました', columnCopied: '列をコピーしました', tableCopied: '表をコピーしました', csvSaved: 'CSVを保存しました', csvSaveFailed: 'CSV保存に失敗しました', tableWidthChanged: '表の横幅を変更しました', tableSizeChanged: '表サイズを変更しました', columnWidthResize: '列幅を変更', mermaidZoom: '倍率', mermaidZoomOut: '縮小', mermaidZoomIn: '拡大', mermaidSource: 'ソースも表示', mermaidOpen: '図だけ表示', popupBlocked: '新しいタブを開けませんでした。ポップアップを許可してください。', mermaidDiagram: 'Mermaid図', tocGoTo: '{title}へ移動', mermaidError: 'Mermaid描画エラー', mermaidLoading: '図を描画しています…', mermaidNotLoaded: 'Mermaidが読み込まれていません。vendor/mermaid.min.js に公式Mermaid 10.9.8のUMD版を配置してください。', documentSearch: 'ページ内検索', searchPlaceholder: '検索語を入力', searchResults: '検索結果：{n}件', searchClose: '閉じる', searchPrevious: '前の検索結果', searchNext: '次の検索結果', allowRemoteImages: 'リモート画像を読み込む', allowRemoteImagesTrustNote: '信頼済みワークスペースでのみ有効です', remoteImageLoadFailed: 'リモート画像を読み込めませんでした', remoteImageClickToLoad: 'クリックで画像を表示'
     }, en: {
-      settings: 'Display Settings', toc: 'Table of Contents', openSidebar: 'Open sidebar', searchToc: 'Search TOC', open: 'Open', notLoaded: 'Not loaded', loading: 'Open a local Markdown file or drag and drop it here.', emptyTitle: 'Markdown Viewer', emptyText: 'Open a Markdown file or drag and drop it here.', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark', contrast: 'High Contrast', fontSize: 'Font size', fontSizeMinus: '−', fontSizePlus: '＋', lineHeight: 'Line height', documentWidth: 'Document width', language: 'Language', english: 'English', japanese: 'Japanese', close: 'Close', widthMinus: '−', widthPlus: '＋', empty: 'The Markdown document is empty.', characters: '{n} characters', csvExportCancelled: 'CSV export cancelled', rendering: 'Rendering…', renderError: 'Load/render error', failed: 'Operation failed.', copied: 'Copied', codeCopied: 'Code copied.', clipboardUnavailable: 'Clipboard is unavailable.', codeCopy: 'Copy', codeWrap: 'Wrap', codeCollapse: 'Collapse', codeExpand: 'Expand', copyColumn: 'Copy column', tableFirstColumn: 'Freeze first column', tableFirstRow: 'Freeze header row', tableBoth: 'Freeze both', tableResetColumns: 'Reset column widths', tableResetSize: 'Reset table size', tableCopy: 'Copy', tableCsv: 'CSV', columnActions: 'Column actions', filterColumn: 'Filter', filterAllClear: 'Clear all', sortAscending: 'Sort ascending', sortDescending: 'Sort descending', sortClear: 'Clear sort', filterTitle: 'Filter “{title}”', filterInput: 'Enter text', filterSpecial: 'Special conditions', filterValues: 'Values', filterValueSearch: 'Search values', filterValuesTruncated: '{n} more values hidden — use value search to narrow', filterApply: 'Apply', filterReset: 'Clear', emptyValue: 'Blank', nonEmptyValue: 'Non-blank', filteringSummary: 'Filtering {active} column(s) · {shown} / {total} rows', tableFiltered: 'Table filtered', columnFilterCleared: 'Column filter cleared', allTableFiltersCleared: 'All table filters cleared', sortCleared: 'Sort cleared', sortedAscending: 'Sorted ascending', sortedDescending: 'Sorted descending', columnCopied: 'Column copied', tableCopied: 'Table copied', csvSaved: 'CSV saved', csvSaveFailed: 'Failed to save CSV', tableWidthChanged: 'Table width changed', tableSizeChanged: 'Table size changed', columnWidthResize: 'Resize column width', mermaidZoom: 'Zoom', mermaidZoomOut: 'Zoom out', mermaidZoomIn: 'Zoom in', mermaidSource: 'Show source', mermaidOpen: 'Open diagram', popupBlocked: 'The new tab could not be opened. Please allow pop-ups.', mermaidDiagram: 'Mermaid diagram', documentSearch: 'Find in document', searchPlaceholder: 'Find', searchResults: 'Results: {n}', searchClose: 'Close search', searchPrevious: 'Previous match', searchNext: 'Next match'
+      settings: 'Display Settings', toc: 'Table of Contents', openSidebar: 'Open sidebar', searchToc: 'Search TOC', open: 'Open', notLoaded: 'Not loaded', loading: 'Open a local Markdown file or drag and drop it here.', emptyTitle: 'Markdown Viewer', emptyText: 'Open a Markdown file or drag and drop it here.', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark', contrast: 'High Contrast', fontSize: 'Font size', fontSizeMinus: '−', fontSizePlus: '＋', lineHeight: 'Line height', documentWidth: 'Document width', language: 'Language', english: 'English', japanese: 'Japanese', close: 'Close', widthMinus: '−', widthPlus: '＋', empty: 'The Markdown document is empty.', characters: '{n} characters', csvExportCancelled: 'CSV export cancelled', rendering: 'Rendering…', renderError: 'Load/render error', failed: 'Operation failed.', copied: 'Copied', codeCopied: 'Code copied.', clipboardUnavailable: 'Clipboard is unavailable.', codeCopy: 'Copy', codeWrap: 'Wrap', codeCollapse: 'Collapse', codeExpand: 'Expand', copyColumn: 'Copy column', tableFirstColumn: 'Freeze first column', tableFirstRow: 'Freeze header row', tableBoth: 'Freeze both', tableResetColumns: 'Reset column widths', tableResetSize: 'Reset table size', tableCopy: 'Copy', tableCsv: 'CSV', columnActions: 'Column actions', filterColumn: 'Filter', filterAllClear: 'Clear all', sortAscending: 'Sort ascending', sortDescending: 'Sort descending', sortClear: 'Clear sort', filterTitle: 'Filter “{title}”', filterInput: 'Enter text', filterSpecial: 'Special conditions', filterValues: 'Values', filterValueSearch: 'Search values', filterValuesTruncated: '{n} more values hidden — use value search to narrow', filterApply: 'Apply', filterReset: 'Clear', emptyValue: 'Blank', nonEmptyValue: 'Non-blank', filteringSummary: 'Filtering {active} column(s) · {shown} / {total} rows', tableFiltered: 'Table filtered', columnFilterCleared: 'Column filter cleared', allTableFiltersCleared: 'All table filters cleared', sortCleared: 'Sort cleared', sortedAscending: 'Sorted ascending', sortedDescending: 'Sorted descending', columnCopied: 'Column copied', tableCopied: 'Table copied', csvSaved: 'CSV saved', csvSaveFailed: 'Failed to save CSV', tableWidthChanged: 'Table width changed', tableSizeChanged: 'Table size changed', columnWidthResize: 'Resize column width', mermaidZoom: 'Zoom', mermaidZoomOut: 'Zoom out', mermaidZoomIn: 'Zoom in', mermaidSource: 'Show source', mermaidOpen: 'Open diagram', popupBlocked: 'The new tab could not be opened. Please allow pop-ups.', mermaidDiagram: 'Mermaid diagram', tocGoTo: 'Go to {title}', mermaidError: 'Mermaid rendering error', mermaidLoading: 'Rendering diagram…', mermaidNotLoaded: 'Mermaid is not loaded. Place the official Mermaid 10.9.8 UMD build at vendor/mermaid.min.js.', documentSearch: 'Find in document', searchPlaceholder: 'Find', searchResults: 'Results: {n}', searchClose: 'Close search', searchPrevious: 'Previous match', searchNext: 'Next match', allowRemoteImages: 'Load remote images', allowRemoteImagesTrustNote: 'Only takes effect in trusted workspaces', remoteImageLoadFailed: 'Could not load the remote image', remoteImageClickToLoad: 'Click to load image'
     }
   };
   M.t = function(key) {
@@ -126,7 +126,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
   function settings() {
     var m = document.createElement('div');
     m.className = 'modal open';
-    m.innerHTML = '<div class="modal-card"><h2>' + M.t('settings') + '</h2><div class="settings-grid"><label class="setting">' + M.t('theme') + '<select class="theme-select"><option value="system">' + M.t('system') + '</option><option value="light">' + M.t('light') + '</option><option value="dark">' + M.t('dark') + '</option><option value="high-contrast">' + M.t('contrast') + '</option></select></label><label class="setting">' + M.t('fontSize') + '<input class="font-size-input" type="number" min="12" max="24" step="1" value="' + M.settings.fontSize + '"></label><label class="setting">' + M.t('lineHeight') + '<input type="number" min="1.2" max="2.5" step=".05" value="' + M.settings.lineHeight + '"></label><label class="setting">' + M.t('documentWidth') + '<input type="number" min="520" max="1200" step="20" value="' + M.settings.docWidth + '"></label><label class="setting">' + M.t('language') + '<select class="language-select"><option value="ja">' + M.t('japanese') + '</option><option value="en">' + M.t('english') + '</option></select></label></div><p><button class="toolbar-btn" data-close>' + M.t('close') + '</button></p></div>';
+    m.innerHTML = '<div class="modal-card"><h2>' + M.t('settings') + '</h2><div class="settings-grid"><label class="setting">' + M.t('theme') + '<select class="theme-select"><option value="system">' + M.t('system') + '</option><option value="light">' + M.t('light') + '</option><option value="dark">' + M.t('dark') + '</option><option value="high-contrast">' + M.t('contrast') + '</option></select></label><label class="setting">' + M.t('fontSize') + '<input class="font-size-input" type="number" min="12" max="24" step="1"></label><label class="setting">' + M.t('lineHeight') + '<input type="number" min="1.2" max="2.5" step=".05"></label><label class="setting">' + M.t('documentWidth') + '<input type="number" min="520" max="1400" step="20"></label><label class="setting">' + M.t('language') + '<select class="language-select"><option value="ja">' + M.t('japanese') + '</option><option value="en">' + M.t('english') + '</option></select></label><label class="setting">' + M.t('allowRemoteImages') + '<input class="remote-images-toggle" type="checkbox"><small class="setting-note">' + M.t('allowRemoteImagesTrustNote') + '</small></label></div><p><button class="toolbar-btn" data-close>' + M.t('close') + '</button></p></div>';
     document.body.appendChild(m);
     m.addEventListener('click', function(e) {
       if (e.target === m) m.remove()
@@ -137,6 +137,9 @@ window.MarkdownViewer = window.MarkdownViewer || {
     var theme = m.querySelector('.theme-select');
     theme.value = M.settings.theme;
     var ins = m.querySelectorAll('input');
+    ins[0].value = M.settings.fontSize;
+    ins[1].value = M.settings.lineHeight;
+    ins[2].value = M.settings.docWidth;
     theme.onchange = function() {
       M.settings.theme = this.value;
       M.saveSettings();
@@ -147,12 +150,14 @@ window.MarkdownViewer = window.MarkdownViewer || {
       setFontSize(+this.value || 16);
     };
     ins[1].onchange = function() {
-      M.settings.lineHeight = + this.value || 1.85;
+      M.settings.lineHeight = Math.max(1.2, Math.min(2.5, +this.value || 1.85));
+      this.value = M.settings.lineHeight;
       M.saveSettings();
       M.applySettings()
     };
     ins[2].onchange = function() {
-      M.settings.docWidth = + this.value || 1000;
+      M.settings.docWidth = Math.max(520, Math.min(1400, +this.value || 1000));
+      this.value = M.settings.docWidth;
       M.saveSettings();
       M.applySettings()
     };
@@ -165,6 +170,18 @@ window.MarkdownViewer = window.MarkdownViewer || {
       M.refreshText();
       M.updateSidebarButton()
     };
+    var remoteToggle = m.querySelector('.remote-images-toggle');
+    if (remoteToggle) {
+      if (!M.vscode) {
+        remoteToggle.closest('.setting').style.display = 'none';
+      } else {
+        remoteToggle.checked = !!M.settings.allowRemoteImages;
+        remoteToggle.onchange = function() {
+          M.settings.allowRemoteImages = !!this.checked;
+          M.saveSettings();
+        };
+      }
+    }
     m.querySelector('[data-close]').onclick = function() {
       m.remove()
     };
@@ -559,7 +576,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
         // paragraph's first line.
         if (el.tagName === 'P') {
           var end = i + 1;
-          while (end < lines.length && String(lines[end]).trim() !== '' && ! /^\s{0,3}(?:#{1,10})[ \t]+/.test(lines[end]) && ! /^\s*[-+*]\s+/.test(lines[end]) && ! /^\s*\d+[.)]\s+/.test(lines[end]) && ! /^\s*```/.test(lines[end]) && ! /^\s*~~~/.test(lines[end]) && ! /^\s*\|/.test(lines[end])) {
+          while (end < lines.length && String(lines[end]).trim() !== '' && ! /^\s{0,3}(?:#{1,10})[ \t]+/.test(lines[end]) && ! /^\s*[-+*]\s+/.test(lines[end]) && ! /^\s*\d+[.)]\s+/.test(lines[end]) && ! /^\s*```/.test(lines[end]) && ! /^\s*~~~/.test(lines[end]) && ! /^\s*\|/.test(lines[end]) && ! /^\s{0,3}>/.test(lines[end])) {
             end++;
           }
           return {
@@ -638,7 +655,11 @@ window.MarkdownViewer = window.MarkdownViewer || {
   function splitMarkdownTableCells(line) {
     var text = String(line || '').trim();
     if (text.charAt(0) === '|') text = text.slice(1);
-    if (text.charAt(text.length - 1) === '|' && text.charAt(text.length - 2) !== '\\') text = text.slice(0, -1);
+    if (text.charAt(text.length - 1) === '|') {
+      var backslashes = 0;
+      for (var bi = text.length - 2; bi >= 0 && text.charAt(bi) === '\\'; bi--) backslashes++;
+      if (backslashes % 2 === 0) text = text.slice(0, -1);
+    }
     var cells = [], buf = '', escaped = false, codeFenceLength = 0;
     for (var i = 0; i < text.length; i++) {
       var ch = text.charAt(i);
@@ -802,7 +823,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     // resolved by heading level + normalized title + occurrence order.
     var headingSourceIndex = Object.create(null);
     for (var hi = 0; hi < lines.length; hi++) {
-      var hm = lines[hi].match(/^\s{0,3}(#{1,10})[ \t]+(.+?)[ \t]*#*[ \t]*$/);
+      var hm = lines[hi].match(/^\s{0,3}(#{1,10})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/);
       if ( ! hm) continue;
       var hkey = hm[1].length + '\u0000' + normalizeVisibleText(hm[2]);
       if ( ! headingSourceIndex[hkey]) headingSourceIndex[hkey] =[];
@@ -1146,7 +1167,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     return {
       scrollX: window.scrollX || 0, scrollY: window.scrollY || 0, tableStates: M.captureTableStates ? M.captureTableStates(doc): [], codeStates: Array.prototype.map.call(doc.querySelectorAll('.code-wrap'), function(w) {
         return {
-          wrap: w.classList.contains('wrap-lines'), collapsed: w.classList.contains('is-collapsed')
+          wrap: w.classList.contains('wrap-lines'), collapsed: w.classList.contains('is-collapsed'), sig: codeBlockSignature(w)
         }
       }), sidebarOpen: M.settings.tocOpen === true
     };
@@ -1229,12 +1250,23 @@ window.MarkdownViewer = window.MarkdownViewer || {
     });
     previewResizeObserver.observe(document.documentElement);
   }
+  function codeBlockSignature(w) {
+    var code = w.querySelector('code');
+    var text = code ? code.textContent : '';
+    return String(text || '').split('\n')[0].slice(0, 80);
+  }
   function restorePreviewState(doc, state) {
     if ( ! state) return;
     if (M.restoreTableStates) M.restoreTableStates(doc, state.tableStates ||[]);
-    Array.prototype.forEach.call(doc.querySelectorAll('.code-wrap'), function(w, i) {
-      var st = state.codeStates && state.codeStates[i];
-      if ( ! st) return;
+    var codeStatePool = (state.codeStates || []).slice();
+    Array.prototype.forEach.call(doc.querySelectorAll('.code-wrap'), function(w) {
+      var sig = codeBlockSignature(w);
+      var poolIndex = -1;
+      for (var k = 0; k < codeStatePool.length; k++) {
+        if (codeStatePool[k] && codeStatePool[k].sig === sig) { poolIndex = k; break; }
+      }
+      if (poolIndex < 0) return;
+      var st = codeStatePool.splice(poolIndex, 1)[0];
       w.classList.toggle('wrap-lines', ! ! st.wrap);
       w.classList.toggle('is-collapsed', ! ! st.collapsed);
       var b = w.querySelector('.code-wrap-toggle');
@@ -1444,6 +1476,33 @@ window.MarkdownViewer = window.MarkdownViewer || {
   var renderSequence = 0;
   var activeRender = Promise.resolve();
   var renderedDocumentUri = null;
+  var remoteImageRequests = {};
+  var remoteImageSeq = 0;
+  // Blocked remote images carry their original URL in the title (set by the
+  // host). Clicking one asks the host to fetch just that image; the reply
+  // swaps in a data URI, so the global policy and CSP stay unchanged.
+  function wireBlockedRemoteImages(doc) {
+    if (!M.vscode) return;
+    doc.querySelectorAll('img').forEach(function(img) {
+      var src = img.getAttribute('src') || '';
+      var title = img.getAttribute('title') || '';
+      if (src.indexOf('data:image/svg+xml') !== 0) return;
+      if (!/^(?:https?:)?\/\//i.test(title)) return;
+      img.classList.add('mw-blocked-remote');
+      img.setAttribute('data-mw-remote-url', title);
+      img.title = M.t('remoteImageClickToLoad') + ' — ' + title;
+      img.onclick = function(e) {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        if (img.classList.contains('mw-remote-loading')) return;
+        var url = img.getAttribute('data-mw-remote-url');
+        if (!url) return;
+        var id = 'remote-' + (++remoteImageSeq);
+        remoteImageRequests[id] = { img: img, url: url };
+        img.classList.add('mw-remote-loading');
+        M.vscode.postMessage({ type: 'loadRemoteImage', requestId: id, url: url });
+      };
+    });
+  }
   async function loadText(text, name, documentUri) {
     if (M.vscode) beginPreviewActivation();
     var request = ++renderSequence;
@@ -1456,6 +1515,8 @@ window.MarkdownViewer = window.MarkdownViewer || {
           disposeRenderedObservers(emptyDoc);
           emptyDoc.innerHTML = '<div class="empty"><div class="empty-card"><p>' + M.t('empty') + '</p></div></div>';
         }
+        if (emptyDoc && M.buildToc) M.buildToc(emptyDoc);
+        if (M.closeSearch) M.closeSearch();
         var emptyFn = document.querySelector('.filename');
         if (emptyFn) emptyFn.textContent = name;
         var emptyStatus = document.getElementById('status');
@@ -1484,17 +1545,28 @@ window.MarkdownViewer = window.MarkdownViewer || {
         disposeRenderedObservers(doc);
         doc.innerHTML = M.renderMarkdown(text);
         installDocumentLinkNavigation(doc);
+        // Install double-click source navigation before the expensive table
+        // initialization so it works even while a large document is still
+        // being enhanced.
+        installSourceNavigation(text);
         if (M.enhanceCodeBlocks) M.enhanceCodeBlocks(doc);
         document.querySelector('.filename').textContent = name;
         document.getElementById('status').textContent = M.t('characters').replace('{n}', text.length.toLocaleString());
         M.buildToc(doc);
-        M.initTables(doc);
-        installSourceNavigation(text);
+        // The document is readable and navigable now; table initialization
+        // continues in time-boxed slices without blocking interaction.
+        main.setAttribute('aria-busy', 'false');
+        hideLoadingOverlay();
+        await M.initTables(doc, function() {
+          return request === renderSequence;
+        });
+        if (request !== renderSequence) return;
         restorePreviewState(doc, previewState);
         if (request !== renderSequence) return;
         await M.renderMermaid(doc);
         if (request !== renderSequence) return;
         M.refreshText();
+        wireBlockedRemoteImages(doc);
         document.querySelectorAll('.code-copy').forEach(function(b) {
           b.onclick = function() {
             M.copy(this.closest('.code-wrap').querySelector('code').textContent, M.t('codeCopied'))
@@ -1524,7 +1596,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
           var errorCard = document.createElement('div');
           errorCard.className = 'empty-card';
           var errorHeading = document.createElement('h2');
-          errorHeading.textContent = '読み込み・描画エラー';
+          errorHeading.textContent = M.t('renderError');
           var errorDetail = document.createElement('p');
           errorDetail.textContent = String(e && e.message || e || 'Unknown error');
           errorCard.appendChild(errorHeading);
@@ -1541,7 +1613,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
     });
     return activeRender;
   }
-  var HOST_KEYS = { theme: 'theme', fontSize: 'fontSize', lineHeight: 'lineHeight', docWidth: 'docWidth', language: 'language' };
+  var HOST_KEYS = { theme: 'theme', fontSize: 'fontSize', lineHeight: 'lineHeight', docWidth: 'docWidth', language: 'language', allowRemoteImages: 'allowRemoteImages' };
   var lastHostSettings = {};
   var hostSettingsReady = false;
   function applyHostSettings(settings) {
@@ -1550,6 +1622,15 @@ window.MarkdownViewer = window.MarkdownViewer || {
       var hostKey = HOST_KEYS[k];
       if (settings[hostKey] !== undefined) { M.settings[k] = settings[hostKey]; lastHostSettings[k] = settings[hostKey]; }
     });
+    if (settings.workspaceTrusted !== undefined) M.settings.workspaceTrusted = !!settings.workspaceTrusted;
+    // Normalize: host values are clamped/allow-listed again here so the
+    // settings modal only ever interpolates well-typed, in-range values.
+    if (['system', 'light', 'dark', 'high-contrast'].indexOf(M.settings.theme) < 0) M.settings.theme = 'dark';
+    M.settings.fontSize = Math.max(12, Math.min(24, Math.round(Number(M.settings.fontSize) || 16)));
+    M.settings.lineHeight = Math.max(1.2, Math.min(2.5, Number(M.settings.lineHeight) || 1.85));
+    M.settings.docWidth = Math.max(520, Math.min(1400, Math.round(Number(M.settings.docWidth) || 1000)));
+    if (M.settings.language !== 'ja' && M.settings.language !== 'en') M.settings.language = 'ja';
+    M.settings.allowRemoteImages = !!M.settings.allowRemoteImages;
     try { localStorage.setItem('markdown-viewer-settings-v5', JSON.stringify(M.settings)); } catch (ignore) {}
     M.applySettings(); M.refreshText(); M.updateSidebarButton();
     if (M.redrawMermaid) M.redrawMermaid();
@@ -1607,6 +1688,34 @@ window.MarkdownViewer = window.MarkdownViewer || {
         return;
       }
       if (msg.type === 'settings') { applyHostSettings(msg.settings || {}); return; }
+      if (msg.type === 'remoteImageResult') {
+        var remoteReq = remoteImageRequests[msg.requestId];
+        delete remoteImageRequests[msg.requestId];
+        if (remoteReq) {
+          var remoteImg = remoteReq.img;
+          // A re-render may have replaced the element while the host was
+          // fetching; retarget the same URL in the current document.
+          if (!remoteImg || !remoteImg.isConnected) {
+            remoteImg = null;
+            document.querySelectorAll('img.mw-blocked-remote').forEach(function(candidate) {
+              if (!remoteImg && candidate.getAttribute('data-mw-remote-url') === remoteReq.url) remoteImg = candidate;
+            });
+          }
+          if (remoteImg) {
+            remoteImg.classList.remove('mw-remote-loading');
+            if (msg.ok && msg.dataUri) {
+              remoteImg.src = msg.dataUri;
+              remoteImg.classList.remove('mw-blocked-remote');
+              remoteImg.removeAttribute('data-mw-remote-url');
+              remoteImg.onclick = null;
+              remoteImg.title = remoteImg.getAttribute('alt') || '';
+            } else {
+              M.notify(M.t('remoteImageLoadFailed') + (msg.reason ? ' (' + msg.reason + ')' : ''));
+            }
+          }
+        }
+        return;
+      }
       if (msg.type === 'exportCsvResult') {
         M.notify(msg.ok ? M.t('csvSaved') : (msg.cancelled ? M.t('csvExportCancelled') : M.t('csvSaveFailed')));
         return;

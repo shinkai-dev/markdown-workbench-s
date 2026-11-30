@@ -15,7 +15,7 @@
   ).split(/\s+/));
   var dropWithContent = new Set('script style iframe object embed form base meta link svg math template noscript'.split(/\s+/));
   var globalAttrs = new Set((
-    'class title aria-label aria-level aria-expanded aria-pressed data-heading-level data-code-lang'
+    'class title id aria-label aria-level aria-expanded aria-pressed data-heading-level data-code-lang'
   ).split(/\s+/));
   var tagAttrs = {
     a: new Set(['href', 'title']),

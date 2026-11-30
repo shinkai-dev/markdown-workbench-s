@@ -17,10 +17,10 @@ window.MarkdownViewer = window.MarkdownViewer || {
       if (!h.dataset.headingLevel) h.dataset.headingLevel = h.tagName.slice(1);
     });
     hs.forEach(function(h) {
-      var base = h.textContent.trim().toLowerCase().replace(/[^\w\u3040-\u30ff\u3400-\u9fff\s-]/g, '').replace(/\s+/g, '-') || 'heading';
+      var base = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\p{M}_\s-]/gu, '').replace(/\s+/g, '-') || 'heading';
       if (/^(?:constructor|prototype|toString|valueOf|hasOwnProperty|document|window|location|name|length|forms|images|links|scripts|all|body|head|cookie|referrer|domain|write|open|close)$/i.test(base)) base = 'heading-' + base;
       seen[base] =(seen[base] || 0) + 1;
-      var id = base +(seen[base] > 1 ? '-' + seen[base]: '');
+      var id = base +(seen[base] > 1 ? '-' +(seen[base] - 1): '');
       h.id = id;
       var li = document.createElement('li'), a = document.createElement('button');
       a.type = 'button';
@@ -28,7 +28,7 @@ window.MarkdownViewer = window.MarkdownViewer || {
       a.dataset.targetId = id;
       a.dataset.level = h.getAttribute('data-heading-level') || h.tagName.slice(1);
       a.textContent =(M.settings.numbered ? h.dataset.tocIndex + ' ': '') + h.textContent;
-      a.setAttribute('aria-label', h.textContent + 'へ移動');
+      a.setAttribute('aria-label', M.t('tocGoTo').replace('{title}', h.textContent));
       a.onclick = function() {
         var target = document.getElementById(this.dataset.targetId);
         if (target) {

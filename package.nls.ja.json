@@ -5,5 +5,6 @@
   "config.contentWidth": "本文の最大幅（ピクセル）。",
   "config.language": "プレビューの表示言語。",
   "config.followSourceGroup": "プレビューとソースエディターを同じエディターグループに表示します。",
-  "config.guardCsvFormulas": "CSV出力時に表計算ソフトの数式実行を防ぎます。"
+  "config.guardCsvFormulas": "CSV出力時に表計算ソフトの数式実行を防ぎます。",
+  "config.allowRemoteImages": "リモート（http/https）画像を読み込みます。既定はOFFで、信頼されていないワークスペースでは常にブロックされます。ブロックされた画像は、プレビューでプレースホルダーをクリックして個別に表示することもできます。"
 }
